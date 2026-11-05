@@ -1,14 +1,22 @@
-
 #include <Arduino.h>
 
-#include "hal/rfid_rc522.h"
+#include "hal/rtc_ds3231.h"
 #include "pins_config.h"
 
-// =====================================================
-// TEST AUTONOME PN532 SPI - ESP32
-// =====================================================
+bool rtcReady = false;
 
-bool rfidReady = false;
+void printRtcTime()
+{
+    char rtcTime[RTC_ISO8601_BUF_SIZE];
+    if (rtc_now_iso8601(rtcTime, sizeof(rtcTime)))
+    {
+        Serial.printf("[RTC] Heure actuelle : %s\n", rtcTime);
+    }
+    else
+    {
+        Serial.println("[RTC] Lecture impossible ou heure invalide.");
+    }
+}
 
 void setup()
 {
@@ -17,70 +25,29 @@ void setup()
 
     Serial.println();
     Serial.println("======================================");
-    Serial.println("       TEST RFID PN532 - ESP32");
+    Serial.println("        TEST RTC DS3231 - ESP32");
     Serial.println("======================================");
+    Serial.println("[RTC] Initialisation I2C...");
 
-    // Initialisation PN532
-    Serial.println("\n[PN532] Initialisation SPI...");
-
-    rfidReady = RFID_Init(
-        RFID_CS_PIN,
-        RFID_SCK_PIN,
-        RFID_MISO_PIN,
-        RFID_MOSI_PIN
-    );
-
-    if (rfidReady)
+    rtcReady = rtc_init(RTC_SDA_PIN, RTC_SCL_PIN);
+    if (!rtcReady)
     {
-        Serial.println("[PN532] Initialisation REUSSIE !");
-        Serial.println("[PN532] SPI communication OK.");
-        Serial.println("[PN532] Lecteur pret.");
-    }
-    else
-    {
-        Serial.println("[PN532] ERREUR : Module non detecte !");
-        Serial.println("[PN532] Verifier les switches SPI.");
-        Serial.println("[PN532] Verifier le cablage.");
+        Serial.println("[RTC] ERREUR : DS3231 non detecte, verifier SDA/SCL.");
+        return;
     }
 
-    Serial.println("\n--------------------------------------");
-    Serial.println("Approchez un badge RFID...");
-    Serial.println("--------------------------------------");
+    Serial.println("[RTC] DS3231 detecte.");
+    printRtcTime();
 }
 
 void loop()
 {
-    // Si le module n'est pas initialise
-    if (!rfidReady)
+    static uint32_t lastRtcPrint = 0;
+
+    if (rtcReady && millis() - lastRtcPrint >= 5000)
     {
-        delay(1000);
-        return;
-    }
-
-    // Detection du badge
-    if (RFID_IsCardPresent())
-    {
-        Serial.println("\n[PN532] Badge detecte !");
-
-        char uidStr[RFID_UID_MAX_STR_LEN];
-
-        // Lecture UID
-        if (RFID_ReadUID(uidStr, sizeof(uidStr)))
-        {
-            Serial.print("[PN532] UID : ");
-            Serial.println(uidStr);
-
-            Serial.println("[PN532] TEST : PASS");
-        }
-        else
-        {
-            Serial.println("[PN532] Lecture UID echouee !");
-            Serial.println("[PN532] TEST : FAIL");
-        }
-
-        Serial.println("--------------------------------------");
-
-        delay(1000);
+        lastRtcPrint = millis();
+        printRtcTime();
     }
 
     delay(20);

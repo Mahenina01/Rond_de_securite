@@ -7,11 +7,9 @@
 //Constantes matérielles ds3231 (i2c)
 #define DS3231_I2C_ADDR 0x68
 #define DS3231_REG_TIME 0x00//Registre de depart horloge (seconde)
-#define DS3231_REG_CONTROL 0x0E
-#define DS3231_REG_STATUS 0x00//pour ds1307 mais 0x0F pour ds3231
+#define DS3231_REG_STATUS 0x0F
 
 #define DS3231_OSF_BIT 0x80
-#define DS3231_EN32KHZ_BIT 0x08
 
 //fonction en convertissant un octé en codé BCD en entienr Décimal
 static inline uint8_t bcdToDec(uint8_t val){
@@ -22,9 +20,11 @@ static inline uint8_t decToBcd(uint8_t val){
     return (uint8_t)(((val/10)<<4)|(val % 10));
 }
 bool rtc_init(int sdaPin, int sclPin) {
-    (void)sdaPin;                 // Uno/AVR : pins fixes (A4=SDA, A5=SCL)
-    (void)sclPin;                 // évite les warnings "unused parameter"
-    Wire.begin();
+    if (sdaPin >= 0 && sclPin >= 0) {
+        Wire.begin(sdaPin, sclPin);
+    } else {
+        Wire.begin();
+    }
     Wire.setClock(100000);
 
     Wire.beginTransmission(DS3231_I2C_ADDR);
@@ -70,7 +70,7 @@ bool rtc_init(int sdaPin, int sclPin) {
         return false;
     }
     uint8_t status = Wire.read();
-    return ((status & DS3231_EN32KHZ_BIT)==0);
+    return ((status & DS3231_OSF_BIT) == 0);
  }
 
  bool rtc_now_iso8601(char* buffertOut, size_t maxLen){
