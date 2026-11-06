@@ -5,8 +5,15 @@
 namespace
 {
 
+#ifdef LITTLEFS_TEST_MODE
+  const char *LOG_FILE_PATH = "/littlefs_test_logs.csv";
+  const char *LOG_TMP_PATH = "/littlefs_test_logs.tmp";
+  const char *LOG_BACKUP_PATH = "/littlefs_test_logs.bak";
+#else
   const char *LOG_FILE_PATH = "/logs.csv";
   const char *LOG_TMP_PATH = "/logs.tmp";
+  const char *LOG_BACKUP_PATH = "/logs.bak";
+#endif
 
   // Nombre de lignes traitées entre chaque yield() pendant la compaction.
   const uint32_t RECLAIM_YIELD_EVERY_N_LINES = 50;
@@ -41,15 +48,186 @@ namespace
     out[j] = '\0';
   }
 
+  bool compactLogs(bool removeSent, bool removeLine, uint32_t lineToRemove)
+  {
+    File src = LittleFS.open(LOG_FILE_PATH, "r");
+    if (!src)
+      return false;
+
+    const size_t sourceSize = src.size();
+    if (sourceSize % LOG_LINE_LEN != 0)
+    {
+      Serial.println("[storage] Fichier de logs incomplet; compaction annulee");
+      src.close();
+      return false;
+    }
+    if (removeLine && lineToRemove >= sourceSize / LOG_LINE_LEN)
+    {
+      src.close();
+      return false;
+    }
+
+    File tmp = LittleFS.open(LOG_TMP_PATH, "w");
+    if (!tmp)
+    {
+      src.close();
+      return false;
+    }
+
+    uint8_t buffer[LOG_LINE_LEN];
+    uint32_t lineIndex = 0;
+    uint32_t removedLines = 0;
+    bool ioOk = true;
+    const size_t statusOffset = LOG_FIELD_TIMESTAMP_LEN + 1 + LOG_FIELD_AGENT_LEN + 1 +
+                                LOG_FIELD_CHECKPOINT_LEN + 1;
+
+    while (src.available())
+    {
+      if (src.read(buffer, LOG_LINE_LEN) != LOG_LINE_LEN)
+      {
+        ioOk = false;
+        break;
+      }
+
+      const bool removeCurrentLine =
+          (removeLine && lineIndex == lineToRemove) ||
+          (removeSent && buffer[statusOffset] == LOG_STATUS_SENT);
+      if (removeCurrentLine)
+      {
+        removedLines++;
+      }
+      else if (tmp.write(buffer, LOG_LINE_LEN) != LOG_LINE_LEN)
+      {
+        ioOk = false;
+        break;
+      }
+
+      if (++lineIndex % RECLAIM_YIELD_EVERY_N_LINES == 0)
+        yield();
+    }
+
+    src.close();
+    tmp.close();
+
+    if (!ioOk)
+    {
+      LittleFS.remove(LOG_TMP_PATH);
+      Serial.println("[storage] Echec lecture/ecriture pendant la compaction");
+      return false;
+    }
+
+    if (removedLines == 0)
+    {
+      LittleFS.remove(LOG_TMP_PATH);
+      return !removeLine;
+    }
+
+    File verifiedTmp = LittleFS.open(LOG_TMP_PATH, "r");
+    const size_t expectedSize = sourceSize - (removedLines * LOG_LINE_LEN);
+    const bool tempIsComplete = verifiedTmp && verifiedTmp.size() == expectedSize;
+    if (verifiedTmp)
+      verifiedTmp.close();
+    if (!tempIsComplete)
+    {
+      LittleFS.remove(LOG_TMP_PATH);
+      Serial.println("[storage] Fichier temporaire incomplet; logs originaux conserves");
+      return false;
+    }
+
+    if (LittleFS.exists(LOG_BACKUP_PATH) && !LittleFS.remove(LOG_BACKUP_PATH))
+    {
+      LittleFS.remove(LOG_TMP_PATH);
+      Serial.println("[storage] Impossible de nettoyer l'ancien fichier de sauvegarde");
+      return false;
+    }
+
+    if (!LittleFS.rename(LOG_FILE_PATH, LOG_BACKUP_PATH))
+    {
+      LittleFS.remove(LOG_TMP_PATH);
+      Serial.println("[storage] Impossible de sauvegarder les logs avant compaction");
+      return false;
+    }
+
+    if (!LittleFS.rename(LOG_TMP_PATH, LOG_FILE_PATH))
+    {
+      const bool restored = LittleFS.rename(LOG_BACKUP_PATH, LOG_FILE_PATH);
+      Serial.println(restored
+                         ? "[storage] Compaction annulee; logs originaux restaures"
+                         : "[storage] Echec compaction; logs recuperables dans logs.bak");
+      return false;
+    }
+
+    if (LittleFS.exists(LOG_BACKUP_PATH) && !LittleFS.remove(LOG_BACKUP_PATH))
+      Serial.println("[storage] Avertissement: logs.bak sera nettoye au prochain montage");
+
+    Serial.printf("[storage] Compaction terminee (%u lignes supprimees)\n", removedLines);
+    return true;
+  }
+
+  bool writeLogStatus(uint32_t lineIndex, LogStatus status)
+  {
+    File file = LittleFS.open(LOG_FILE_PATH, "r+");
+    if (!file)
+      return false;
+    if (file.size() % LOG_LINE_LEN != 0 || lineIndex >= file.size() / LOG_LINE_LEN)
+    {
+      file.close();
+      return false;
+    }
+
+    const uint32_t statusOffset =
+        LOG_FIELD_TIMESTAMP_LEN + 1 + LOG_FIELD_AGENT_LEN + 1 + LOG_FIELD_CHECKPOINT_LEN + 1;
+    const uint32_t byteOffset = lineIndex * LOG_LINE_LEN + statusOffset;
+
+    if (byteOffset >= file.size() || !file.seek(byteOffset))
+    {
+      file.close();
+      return false;
+    }
+
+    const size_t bytesWritten = file.write(static_cast<uint8_t>(status));
+    file.close();
+    return bytesWritten == 1;
+  }
+
 } // namespace
 
 bool storage_init()
 {
-  if (!LittleFS.begin(true, "/littlefs", 10, "spiffs"))
+#ifdef LITTLEFS_TEST_MODE
+  constexpr bool formatOnMountFailure = true;
+  Serial.println("[storage] TEST: formatage autorise si le montage echoue; "
+                 "tous les fichiers LittleFS seront effaces.");
+#else
+  constexpr bool formatOnMountFailure = false;
+#endif
+
+  if (!LittleFS.begin(formatOnMountFailure, "/littlefs", 10, "littlefs"))
   {
     Serial.println("[storage] Echec montage LittleFS");
     return false;
   }
+
+  if (!LittleFS.exists(LOG_FILE_PATH) && LittleFS.exists(LOG_BACKUP_PATH))
+  {
+    if (!LittleFS.rename(LOG_BACKUP_PATH, LOG_FILE_PATH))
+    {
+      Serial.println("[storage] Echec restauration de logs.bak");
+      return false;
+    }
+  }
+  else if (LittleFS.exists(LOG_BACKUP_PATH) && !LittleFS.remove(LOG_BACKUP_PATH))
+  {
+    Serial.println("[storage] Echec nettoyage de logs.bak");
+    return false;
+  }
+
+  if (LittleFS.exists(LOG_TMP_PATH) && !LittleFS.remove(LOG_TMP_PATH))
+  {
+    Serial.println("[storage] Echec nettoyage du fichier temporaire");
+    return false;
+  }
+
   if (!LittleFS.exists(LOG_FILE_PATH))
   {
     File f = LittleFS.open(LOG_FILE_PATH, "w");
@@ -57,6 +235,12 @@ bool storage_init()
       return false;
     f.close();
   }
+
+  if (storage_count_by_status(LOG_STATUS_SENT) > 0 && !storage_reclaim_space())
+  {
+    Serial.println("[storage] Logs acquittes conserves temporairement; nettoyage a reessayer");
+  }
+
   return true;
 }
 
@@ -107,27 +291,32 @@ bool storage_append_log(const char *timestamp_iso, const char *id_agent,
 
 bool storage_update_status(uint32_t line_index, LogStatus new_status)
 {
-  File f = LittleFS.open(LOG_FILE_PATH, "r+");
-  if (!f)
+  if (new_status == LOG_STATUS_SENT)
+    return storage_handle_send_result(line_index, true);
+
+  if (new_status != LOG_STATUS_PENDING && new_status != LOG_STATUS_FAILED)
     return false;
 
-  const uint32_t statusColumnOffset =
-      LOG_FIELD_TIMESTAMP_LEN + 1 + LOG_FIELD_AGENT_LEN + 1 + LOG_FIELD_CHECKPOINT_LEN + 1;
-  uint32_t byteOffset = (line_index * LOG_LINE_LEN) + statusColumnOffset;
+  return writeLogStatus(line_index, new_status);
+}
 
-  if (byteOffset >= f.size() || !f.seek(byteOffset))
+bool storage_handle_send_result(uint32_t line_index, bool acknowledged)
+{
+  if (acknowledged)
   {
-    f.close();
-    return false;
+    if (!writeLogStatus(line_index, LOG_STATUS_SENT))
+      return false;
+    return compactLogs(true, false, 0);
   }
 
-  size_t bytesWritten = f.write((uint8_t)new_status);
-  f.close();
-  return bytesWritten == 1;
+  return storage_update_status(line_index, LOG_STATUS_FAILED);
 }
 
 size_t storage_find_by_status(LogStatus status, LogEntry *out_entries, size_t max_entries)
 {
+  if (out_entries == nullptr || max_entries == 0)
+    return 0;
+
   File f = LittleFS.open(LOG_FILE_PATH, "r");
   if (!f)
     return 0;
@@ -217,55 +406,5 @@ bool storage_is_space_low(uint8_t threshold_percent)
 
 bool storage_reclaim_space()
 {
-  File src = LittleFS.open(LOG_FILE_PATH, "r");
-  if (!src)
-    return false;
-
-  File tmp = LittleFS.open(LOG_TMP_PATH, "w");
-  if (!tmp)
-  {
-    src.close();
-    return false;
-  }
-
-  uint8_t buffer[LOG_LINE_LEN];
-  uint32_t lineCount = 0;
-
-  while (src.available() >= LOG_LINE_LEN)
-  {
-    if (src.read(buffer, LOG_LINE_LEN) != LOG_LINE_LEN)
-      break;
-
-    size_t statusOffset = LOG_FIELD_TIMESTAMP_LEN + 1 + LOG_FIELD_AGENT_LEN + 1 +
-                          LOG_FIELD_CHECKPOINT_LEN + 1;
-    LogStatus statut = (LogStatus)buffer[statusOffset];
-
-    // Ne conserve que les entrées non encore confirmées.
-    if (statut != LOG_STATUS_SENT)
-    {
-      tmp.write(buffer, LOG_LINE_LEN);
-    }
-
-    // Cede la main periodiquement pour eviter un reset watchdog
-    // pendant le parcours d'un gros fichier.
-    if (++lineCount % RECLAIM_YIELD_EVERY_N_LINES == 0)
-    {
-      yield();
-    }
-  }
-
-  src.close();
-  tmp.close();
-
-  LittleFS.remove(LOG_FILE_PATH);
-  bool renamed = LittleFS.rename(LOG_TMP_PATH, LOG_FILE_PATH);
-
-  if (!renamed)
-  {
-    Serial.println("[storage] Echec compaction : renommage logs.tmp");
-    return false;
-  }
-
-  Serial.printf("[storage] Compaction terminee (%u lignes analysees)\n", lineCount);
-  return true;
+  return compactLogs(true, false, 0);
 }

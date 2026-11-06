@@ -1,1 +1,5 @@
 Bonjour, je veux coder une pre-main sur un projet de ronde de securité pour pouvoir utiliser dans une main.cpp sur plateformIO. Et j'ai besoin que tu genere une meilleur prompts en suivant ce image source de flux de donnée, activité et foctionnalité et le code sont header est le fichier .txt qui comporte les fonction et configurations necessaire dans le code 
+commande teste:
+pio run -e littlefs_test
+pio run -e littlefs_test -t upload
+pio device monitor -e littlefs_test

@@ -1,5 +1,6 @@
 #include "hal/mqtt_manager.h"
 #include "system_config.h"
+#include <Arduino.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
@@ -19,6 +20,15 @@ static volatile bool g_ack_received = false;
 static volatile uint32_t g_ack_target_id = 0;
 static bool ackWaiting = false;
 static uint32_t ackStartMs = 0;
+
+static void recordSendFailure(uint32_t lineIndex)
+{
+    if (!storage_handle_send_result(lineIndex, false))
+    {
+        Serial.printf("[MQTT] Impossible de marquer le log %u en erreur dans LittleFS\n",
+                      lineIndex);
+    }
+}
 
 /**
  * @brief Callback appelé à la réception d'un message MQTT
@@ -92,17 +102,21 @@ bool mqtt_connect()
  */
 bool mqtt_publish_log(const LogEntry &entry)
 {
+    if (ackWaiting)
+        return false;
+
+    g_ack_received = false;
+    g_ack_target_id = entry.line_index;
+    ackWaiting = false;
+
     if (!mqttClient.connected())
     {
+        recordSendFailure(entry.line_index);
         return false;
     }
 
-    // Remplacer entry.id par entry.line_index[cite: 12, 14]
-    g_ack_received = false;
-    g_ack_target_id = entry.line_index; 
-
     JsonDocument doc;
-    doc["id"] = entry.line_index; // Remplacer entry.id par entry.line_index
+    doc["id"] = entry.line_index;
     doc["device_id"] = DEVICE_ID;
     doc["timestamp"] = entry.timestamp_iso;
     doc["id_agent"] = entry.id_agent;
@@ -113,10 +127,19 @@ bool mqtt_publish_log(const LogEntry &entry)
 
     if (bytes_written == 0)
     {
+        recordSendFailure(entry.line_index);
         return false;
     }
 
-    return mqttClient.publish(g_topic_data, json_buffer);
+    if (!mqttClient.publish(g_topic_data, json_buffer))
+    {
+        recordSendFailure(entry.line_index);
+        return false;
+    }
+
+    ackStartMs = millis();
+    ackWaiting = true;
+    return true;
 }
 
 /**
@@ -124,24 +147,28 @@ bool mqtt_publish_log(const LogEntry &entry)
  */
 bool mqtt_wait_ack(uint32_t timeout_ms)
 {
+    if (!ackWaiting)
+        return false;
+
     mqttClient.loop(); // traite la réception + le keepalive, à chaque appel
 
     if (g_ack_received)
     {
+        const uint32_t acknowledgedLine = g_ack_target_id;
         g_ack_received = false;
         ackWaiting = false;
+        if (!storage_handle_send_result(acknowledgedLine, true))
+        {
+            Serial.printf("[MQTT] ACK recu, mais suppression du log %u impossible\n",
+                          acknowledgedLine);
+        }
         return true; // ACK reçu
-    }
-
-    if (!ackWaiting)
-    {
-        ackStartMs = millis();
-        ackWaiting = true;
     }
 
     if (millis() - ackStartMs >= timeout_ms)
     {
         ackWaiting = false;
+        recordSendFailure(g_ack_target_id);
         return false; // timeout expiré
     }
 

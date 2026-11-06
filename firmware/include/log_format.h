@@ -18,7 +18,7 @@
 enum LogStatus : char
 {
     LOG_STATUS_PENDING = '0', ///< Écrit localement, envoi non confirmé (EN_ATTENTE)
-    LOG_STATUS_SENT = '1',    ///< Transmis et acquitté via MQTT (ENVOYE)
+    LOG_STATUS_SENT = '1',    ///< Valeur historique : les logs acquittés sont supprimés
     LOG_STATUS_FAILED = '2',  ///< Échec du dernier envoi (ECHEC)
 };
 
@@ -38,6 +38,8 @@ bool storage_init();
 bool storage_append_log(const char *timestamp_iso, const char *id_agent,
                         const char *id_checkpoint, uint32_t *out_line_index);
 bool storage_update_status(uint32_t line_index, LogStatus new_status);
+// An acknowledged log is removed; an unsuccessful send remains stored as FAILED.
+bool storage_handle_send_result(uint32_t line_index, bool acknowledged);
 size_t storage_find_by_status(LogStatus status, LogEntry *out_entries, size_t max_entries);
 size_t storage_count_by_status(LogStatus status);
 void storage_build_log_id(const LogEntry &entry, char *out, size_t out_len);

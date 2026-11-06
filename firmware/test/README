@@ -1,11 +1,88 @@
 
-This directory is intended for PlatformIO Test Runner and project tests.
+Ce répertoire est destiné aux tests du projet exécutés avec PlatformIO.
 
-Unit Testing is a software testing method by which individual units of
-source code, sets of one or more MCU program modules together with associated
-control data, usage procedures, and operating procedures, are tested to
-determine whether they are fit for use. Unit testing finds problems early
-in the development cycle.
+Les tests unitaires vérifient séparément des unités de code source, des modules
+du microcontrôleur ainsi que leurs données et procédures associées. Ils
+permettent de détecter les problèmes tôt dans le cycle de développement.
 
-More information about PlatformIO Unit Testing:
+Pour en savoir plus sur les tests avec PlatformIO :
 - https://docs.platformio.org/en/latest/advanced/unit-testing/index.html
+
+Test LittleFS sur la carte :
+- Compilation : `pio run -e littlefs_test`
+- Téléversement : `pio run -e littlefs_test -t upload`
+- Moniteur série : `pio device monitor -e littlefs_test`
+
+Le test utilise `/littlefs_test_logs.csv` et `/littlefs_test_logs.tmp` ; il
+n’efface pas et ne modifie pas le fichier de production `/logs.csv`. Il vérifie
+le montage, l’écriture et la lecture, le comptage et la mise à jour des statuts,
+les identifiants de logs, la compaction et l’ajout de données après compaction.
+Dans cet environnement de test uniquement, LittleFS est formaté si le montage
+échoue ; cette opération efface tous les fichiers de la partition. En cas de
+réussite, le résultat se termine par `Resultat LittleFS : 0 echec(s)`. À la fin,
+le contenu du CSV de test est affiché dans le moniteur série entre
+`CSV_LITTLEFS_BEGIN` et `CSV_LITTLEFS_END`. Copiez ces lignes dans un fichier
+sur l’ordinateur pour les conserver. Le moniteur série affiche également
+l’espace LittleFS utilisé par rapport à la capacité totale, en octets et en
+pourcentage, après le montage puis après les tests. Le test vérifie qu’un log
+acquitté par MQTT est immédiatement supprimé, tandis qu’un envoi en échec reste
+stocké avec le statut d’erreur et que les logs non envoyés restent en attente.
+
+Règles de stockage LittleFS/MQTT
+--------------------------------
+
+Chaque ligne du fichier CSV a une longueur fixe et respecte le format suivant :
+`TIMESTAMP_ISO,ID_AGENT,ID_CHECKPOINT,STATUT_ENVOI`.
+Le statut est stocké sur un seul caractère afin d’économiser la mémoire flash :
+
+- `0` : en attente ; l’envoi n’a pas encore été confirmé par le backend.
+- `2` : dernier envoi en échec ; la ligne reste dans LittleFS et pourra être
+  renvoyée.
+- `1` : ancienne valeur « envoyé » ; les lignes acquittées sont désormais
+  supprimées plutôt que conservées.
+
+Seul un ACK MQTT applicatif correspondant au log confirme la réception. Après
+cet ACK, le gestionnaire de stockage marque la ligne comme envoyée puis compacte
+le fichier pour supprimer les lignes acquittées. Un échec de publication ou
+l’expiration du délai d’attente de l’ACK marque la ligne en erreur sans la
+supprimer. La compaction préserve les lignes en attente ou en erreur. Si le
+nettoyage après un ACK échoue, la ligne reste marquée comme envoyée et sera
+nettoyée lors d’une prochaine initialisation ou opération de récupération de
+l’espace ; elle ne sera pas considérée comme étant en attente de renvoi.
+
+L’API de stockage réutilisable est déclarée dans `include/log_format.h` et
+implémentée dans `src/storage/storage_manager.cpp`. La gestion des envois et des
+ACK MQTT se trouve dans `src/modules/mqtt_manager.cpp`. Lors du raccordement de
+ces modules à l’application, conservez ces règles : réessayez les lignes en
+attente ou en erreur et ne supprimez pas une ligne simplement parce que
+`publish()` a renvoyé `true` ; attendez l’ACK correspondant du backend.
+
+Portée de la validation et coordination de l’équipe
+----------------------------------------------------
+
+`pio run -e littlefs_test` compile le firmware de test du stockage. Les tests
+exercent l’API de résultat d’envoi en simulant les succès et les échecs ; ils ne
+se connectent pas à un broker et ne testent pas le callback MQTT réel. Vérifiez
+séparément le flux réel d’ACK MQTT après que l’application appelle
+`mqtt_publish_log()` et traite régulièrement `mqtt_wait_ack()` jusqu’à la
+réception de l’ACK ou l’expiration du délai.
+Le fichier `src/main.cpp` actuel n’appelle pas encore ces API de gestion du
+stockage et de MQTT. Le comportement est implémenté dans des modules
+réutilisables, mais il n’est pas encore intégré au flux principal de
+l’application.
+
+L’environnement de test autorise le formatage si le montage échoue. Le
+formatage efface la partition LittleFS ; téléversez et exécutez ce test
+uniquement sur un appareil de test, ou si la suppression des fichiers de
+l’appareil est acceptable. En production, l’initialisation ne formate pas
+automatiquement la partition en cas d’échec de montage, afin de ne pas détruire
+les logs enregistrés sur le terrain. Consultez le message d’erreur sur le
+moniteur série et procédez à la récupération de la partition de manière
+délibérée.
+
+Avant de considérer le dimensionnement du stockage comme terminé, mettez
+`partitions.csv` en conformité avec le cahier des charges : le fichier alloue
+actuellement `0x150000` octets à LittleFS, alors que le cahier des charges
+prévoit une partition de 2 Mio. Toute modification du partitionnement peut
+affecter le contenu existant de la mémoire flash et doit être coordonnée avec
+l’équipe firmware/matériel.
