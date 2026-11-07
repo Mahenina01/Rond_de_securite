@@ -1,295 +1,330 @@
+
+/// Inmportation des librairies necessaire
+
 #include <Arduino.h>
-
-#include "hal/sim_manager.h"
-#include "hal/mqtt_manager.h"
-#include "hal/rtc_ds3231.h"
-#include "hal/softap_manager.h"
-#include "log_format.h"
-#include "pins_config.h"
-#include "system_config.h"
-
+#include <esp_task_wdt.h>
 #include <string.h>
 
-// ============================================================
-// ETATS DU SYSTEME
-// ============================================================
+#include "pins_config.h"
+#include "system_config.h"
+#include "log_format.h"
+#include "machine_state.h"
 
-enum class SystemState
+#include "hal/rfid_rc522.h"
+#include "hal/rtc_ds3231.h"
+#include "hal/sim_manager.h"
+#include "hal/mqtt_manager.h"
+#include "hal/power_manager.h"
+#include "hal/softap_manager.h"
+
+static MachineState g_state = MachineState::CHECK_WAKE_REASON;
+
+static LogEntry g_currentEntry{};
+
+// Compteurs
+static uint8_t g_mqttRetryCount = 0;
+static uint32_t g_networkStartMs = 0;
+
+// Temporisations
+static uint32_t g_rescueStartMs = 0;
+
+// declaration de namespace
+namespace
 {
-  START_MODEM,
-  INIT_MODEM,
-  CONNECT_NETWORK,
-  CONNECT_INTERNET,
-  INIT_MQTT,
-  CONNECT_MQTT,
-  RUNNING,
-  ERROR_STATE
-};
-
-static SystemState systemState = SystemState::START_MODEM;
-
-static uint32_t lastStatusMessage = 0;
-static bool testAckPending = false;
-static uint32_t testPublishStartedAt = 0;
-
-static void handleSerialPublishTest()
-{
-  if (!Serial.available())
-    return;
-
-  const char command = static_cast<char>(Serial.read());
-  if (command != 'p' && command != 'P')
-    return;
-
-  if (!mqtt_is_connected())
+  inline void feedWatchdog()
   {
-    Serial.println("[TEST MQTT] Ignore: MQTT n'est pas connecte.");
-    return;
-  }
-  if (testAckPending)
-  {
-    Serial.println("[TEST MQTT] Un test attend deja son ACK.");
-    return;
+    esp_task_wdt_reset();
   }
 
-  char timestamp[RTC_ISO8601_BUF_SIZE];
-  if (!rtc_now_iso8601(timestamp, sizeof(timestamp)))
+  // Attend un badge et lit son UID, borne dans le temps RFID_READ_TIMEOUT_MS
+  bool tryReadRfidWithTimeout(char *uidOut, size_t uidOutLen, uint32_t timeoutMs)
   {
-    Serial.println("[TEST MQTT] Heure RTC invalide; aucun log de test cree.");
-    return;
+    uint32_t start = millis();
+    while (millis() - start < timeoutMs)
+    {
+      feedWatchdog();
+      if (RFID_IsCardPresent())
+      {
+        return RFID_ReadUID(uidOut, uidOutLen);
+      }
+      delay(20);
+    }
+    return false;
   }
-
-  uint32_t lineIndex = 0;
-  if (!storage_append_log(timestamp, "TEST1", "MQTTTEST000001", &lineIndex))
-  {
-    Serial.println("[TEST MQTT] Echec de creation du log dans LittleFS.");
-    return;
-  }
-
-  LogEntry entry{};
-  entry.id = static_cast<int>(lineIndex);
-  entry.line_index = lineIndex;
-  entry.statut_envoi = LOG_STATUS_PENDING;
-  memcpy(entry.timestamp_iso, timestamp, sizeof(entry.timestamp_iso));
-  memcpy(entry.id_agent, "TEST1", sizeof("TEST1"));
-  memcpy(entry.id_checkpoint, "MQTTTEST000001", sizeof("MQTTTEST000001"));
-
-  Serial.printf("[TEST MQTT] Publication du log de test %u...\n", lineIndex);
-  if (!mqtt_publish_log(entry))
-  {
-    Serial.println("[TEST MQTT] Publication echouee; le log reste conserve en erreur.");
-    return;
-  }
-
-  testPublishStartedAt = millis();
-  testAckPending = true;
-  Serial.println("[TEST MQTT] Publication acceptee par le modem; attente de l'ACK backend.");
 }
-
-// ============================================================
-// INITIALISATION
-// ============================================================
 
 void setup()
 {
   Serial.begin(115200);
+  delay(200);
 
-  delay(1000);
+  esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);
+  esp_task_wdt_add(NULL);
 
-  Serial.println();
-  Serial.println("======================================");
-  Serial.println(" RONDE DE SECURITE - BOITIER PN-01");
-  Serial.println(" ESP32 + SIM7600E-H + HIVEMQ CLOUD");
-  Serial.println("======================================");
+  // Mode veille active par defaut
+  power_set_cpu_frequency(80);
 
-  Serial.print("[INFO] Firmware : ");
-  Serial.println(FIRMWARE_VERSION);
-
-  Serial.print("[INFO] Device ID : ");
-  Serial.println(DEVICE_ID);
-
-  if (!rtc_init(RTC_SDA_PIN, RTC_SCL_PIN))
+  if (!rtc_init())
   {
-    Serial.println("[WARN] RTC DS3231 indisponible; MQTT TLS attendra une heure valide.");
+    Serial.println("[Warning] raison : RTC non initialisée");
   }
-  else if (!rtc_is_valid())
+
+  if (!RFID_Init(RFID_CS_PIN, RFID_RST_PIN, RFID_IRQ_PIN,
+                 RFID_SCK_PIN, RFID_MISO_PIN, RFID_MOSI_PIN))
   {
-    Serial.println("[WARN] Heure RTC invalide; synchronisez-la depuis le dashboard.");
+    Serial.println("[Warning] Raison : RFID non initialisé");
   }
 
   if (!storage_init())
-    Serial.println("[ERROR] LittleFS indisponible; les logs ne seront pas persistants.");
+  {
+    Serial.println("[Error] Raison : LittleFS non monté");
+  }
 
-  softap_set_password_hash(RESCUE_PASS);
-  softap_start();
+  g_state = MachineState::CHECK_WAKE_REASON;
 }
-
-// ============================================================
-// BOUCLE PRINCIPALE
-// ============================================================
 
 void loop()
 {
-  softap_loop();
 
-  switch (systemState)
+  feedWatchdog();
+
+  switch (g_state)
   {
-    // --------------------------------------------------------
-    // 1. DEMARRAGE MODEM
-    // --------------------------------------------------------
+    // ------------------------------------------------------------------
+    // Lecture RFID / horodatage
+    // ------------------------------------------------------------------
 
-  case SystemState::START_MODEM:
+  case MachineState::DEEP_SLEEP:
+  {
+    power_configure_wake_sources();
+    power_enter_deep_sleep(); // ne revient jamais : reset au reveil
+    break;
+  }
+
+  case MachineState::CHECK_WAKE_REASON:
+  {
+    WakeReason reason = power_get_wake_reason();
+
+    switch (reason)
+    {
+    case WakeReason::RFID_DETECTED:
+      g_state = MachineState::READ_TAG;
+      break;
+
+    case WakeReason::BUTTON_PRESSED:
+      if (power_is_long_press(BTN_1_PIN, RESCUE_BUTTON_HOLD_MS))
+      {
+        g_state = MachineState::RESCUE_MODE_ACTIVE;
+      }
+      else
+      {
+        g_state = MachineState::DEEP_SLEEP;
+      }
+      break;
+
+    case WakeReason::POWER_ON:
+    case WakeReason::UNKNOWN:
+    default:
+      g_state = MachineState::DEEP_SLEEP;
+      break;
+    }
+    break;
+  }
+
+  case MachineState::READ_TAG:
+  {
+    RFID_WakeUp();
+
+    char uid[RFID_UID_MAX_STR_LEN];
+    bool ok = tryReadRfidWithTimeout(uid, sizeof(uid), RFID_READ_TIMEOUT_MS);
+
+    if (!ok)
+    {
+      g_state = MachineState::DEEP_SLEEP;
+      break;
+    }
+
+    strncpy(g_currentEntry.id_checkpoint, uid, LOG_FIELD_CHECKPOINT_LEN);
+    g_currentEntry.id_checkpoint[LOG_FIELD_CHECKPOINT_LEN] = '\0';
+
+    strncpy(g_currentEntry.id_agent, DEVICE_ID, LOG_FIELD_AGENT_LEN);
+    g_currentEntry.id_agent[LOG_FIELD_AGENT_LEN] = '\0';
+
+    g_state = MachineState::TIMESTAMP;
+    break;
+  }
+
+  case MachineState::TIMESTAMP:
+  {
+    if (!rtc_is_valid())
+    {
+      Serial.println("[ERROR] Raison : RTC invalide, horodatage annule");
+      g_state = MachineState::DEEP_SLEEP;
+      break;
+    }
+
+    rtc_now_iso8601(g_currentEntry.timestamp_iso, sizeof(g_currentEntry.timestamp_iso));
+    g_state = MachineState::WRITE_LOG;
+    break;
+  }
+
+  case MachineState::WRITE_LOG:
+  {
+    if (storage_is_space_low())
+    {
+      feedWatchdog();
+      storage_reclaim_space();
+    }
+
+    uint32_t lineIndex = 0;
+    bool ok = storage_append_log(g_currentEntry.timestamp_iso,
+                                 g_currentEntry.id_agent,
+                                 g_currentEntry.id_checkpoint,
+                                 &lineIndex);
+
+    if (!ok)
+    {
+      Serial.println("[ERROR] Raison : Echec ecriture logs.csv");
+      g_state = MachineState::DEEP_SLEEP;
+      break;
+    }
+
+    g_currentEntry.line_index = lineIndex;
+    g_currentEntry.statut_envoi = LOG_STATUS_PENDING;
+
+    g_state = MachineState::SIM_POWER_ON; // statut PENDING -> tentative d'envoi
+    break;
+  }
+
+    // ------------------------------------------------------------------
+    // Reseau SIM/MQTT
+    // ------------------------------------------------------------------
+
+  case MachineState::SIM_POWER_ON:
+  {
+    if (g_networkStartMs == 0)
+    {
+      g_networkStartMs = millis();
+      power_set_cpu_frequency(240); // pleine puissance pour l'envoi 4G
+    }
+
+    if (millis() - g_networkStartMs > NETWORK_GLOBAL_TIMEOUT_MS)
+    {
+      g_state = MachineState::MARK_FAILED;
+      break;
+    }
 
     if (sim_power_on())
     {
-      Serial.println("[PASS] Modem operationnel.");
-
-      systemState = SystemState::INIT_MODEM;
+      g_mqttRetryCount = 0;
+      g_state = MachineState::MQTT_CONNECT;
     }
-
+    // sinon : reste dans cet etat, rappele au prochain loop()
     break;
+  }
 
-    // --------------------------------------------------------
-    // 2. INITIALISATION TINYGSM
-    // --------------------------------------------------------
-
-  case SystemState::INIT_MODEM:
-
-    if (sim_init_modem())
+  case MachineState::MQTT_CONNECT:
+  {
+    if (millis() - g_networkStartMs > NETWORK_GLOBAL_TIMEOUT_MS)
     {
-      Serial.println("[PASS] Modem initialise.");
-
-      systemState = SystemState::CONNECT_NETWORK;
+      g_state = MachineState::MARK_FAILED;
+      break;
     }
-    else
-    {
-      Serial.println("[WARN] Nouvelle tentative initialisation.");
-
-      delay(2000);
-    }
-
-    break;
-
-    // --------------------------------------------------------
-    // 3. ATTENTE RESEAU MOBILE
-    // --------------------------------------------------------
-
-  case SystemState::CONNECT_NETWORK:
-
-    if (sim_wait_network_ready(SIM_NET_TIMEOUT_MS))
-    {
-      Serial.println("[PASS] Reseau mobile disponible.");
-
-      systemState = SystemState::CONNECT_INTERNET;
-    }
-
-    break;
-
-    // --------------------------------------------------------
-    // 4. CONNEXION INTERNET
-    // --------------------------------------------------------
-
-  case SystemState::CONNECT_INTERNET:
-
-    if (sim_connect_internet())
-    {
-      Serial.println("[PASS] Connexion Internet 4G.");
-
-      systemState = SystemState::INIT_MQTT;
-    }
-
-    break;
-
-    // --------------------------------------------------------
-    // 5. INITIALISATION MQTT
-    // --------------------------------------------------------
-
-  case SystemState::INIT_MQTT:
-
-    if (mqtt_init())
-    {
-      Serial.println("[PASS] Gestionnaire MQTT initialise.");
-      systemState = SystemState::CONNECT_MQTT;
-    }
-    else
-    {
-      Serial.println("[WARN] Nouvelle tentative initialisation MQTT.");
-      delay(2000);
-    }
-
-    break;
-
-    // --------------------------------------------------------
-    // 6. CONNEXION HIVEMQ
-    // --------------------------------------------------------
-
-  case SystemState::CONNECT_MQTT:
 
     mqtt_maintain();
     if (mqtt_is_connected())
     {
-      Serial.println("[PASS] Connexion HiveMQ Cloud.");
-
-      systemState = SystemState::RUNNING;
+      g_state = MachineState::PUBLISH_WAIT_ACK;
     }
-
-    break;
-
-    // --------------------------------------------------------
-    // 7. FONCTIONNEMENT NORMAL
-    // --------------------------------------------------------
-
-  case SystemState::RUNNING:
-
-    mqtt_maintain();
-    handleSerialPublishTest();
-
-    if (testAckPending)
+    else
     {
-      if (mqtt_wait_ack(MQTT_ACK_TIMEOUT_MS))
-      {
-        testAckPending = false;
-        Serial.println("[TEST MQTT] ACK recu; log de test supprime de LittleFS.");
-      }
-      else if (millis() - testPublishStartedAt >= MQTT_ACK_TIMEOUT_MS)
-      {
-        testAckPending = false;
-        Serial.println("[TEST MQTT] Aucun ACK; le log est conserve en erreur dans LittleFS.");
-      }
+      g_state = MachineState::MQTT_RETRY;
     }
-
-    // Ici, le firmware continue ses tâches :
-    // - Lecture RFID
-    // - Horodatage DS3231
-    // - Enregistrement LittleFS
-    // - Synchronisation des logs
-    // - Gestion des ACK
-
-    if (millis() - lastStatusMessage >= 10000)
-    {
-      lastStatusMessage = millis();
-
-      Serial.print("[SYSTEM] MQTT : ");
-
-      Serial.println(
-          mqtt_is_connected() ? "CONNECTE" : "DECONNECTE");
-    }
-
-    break;
-
-    // --------------------------------------------------------
-    // 8. ERREUR
-    // --------------------------------------------------------
-
-  case SystemState::ERROR_STATE:
-
-    Serial.println("[ERROR] Erreur systeme.");
-
-    delay(3000);
-
     break;
   }
 
-  delay(5);
+  case MachineState::MQTT_RETRY:
+  {
+    // Backoff
+    static uint32_t retryDelayStart = 0;
+
+    if (retryDelayStart == 0)
+    {
+      g_mqttRetryCount++;
+      if (g_mqttRetryCount >= MQTT_MAX_RETRIES)
+      {
+        g_state = MachineState::MARK_FAILED;
+        break;
+      }
+      retryDelayStart = millis();
+    }
+
+    if (millis() - retryDelayStart >= 500)
+    {
+      retryDelayStart = 0;
+      g_state = MachineState::MQTT_CONNECT;
+    }
+    break;
+  }
+
+  case MachineState::PUBLISH_WAIT_ACK:
+  {
+    bool published = mqtt_publish_log(g_currentEntry);
+    bool acked = published && mqtt_wait_ack(MQTT_ACK_TIMEOUT_MS);
+
+    g_state = acked ? MachineState::MARK_SENT : MachineState::MARK_FAILED;
+    break;
+  }
+
+  case MachineState::MARK_SENT:
+  {
+    storage_update_status(g_currentEntry.line_index, LOG_STATUS_SENT);
+    g_state = MachineState::SIM_POWER_OFF;
+    break;
+  }
+
+  case MachineState::MARK_FAILED:
+  {
+    storage_update_status(g_currentEntry.line_index, LOG_STATUS_FAILED);
+    g_state = MachineState::SIM_POWER_OFF;
+    break;
+  }
+
+  case MachineState::SIM_POWER_OFF:
+  {
+    mqtt_disconnect();
+    sim_power_off();
+
+    power_set_cpu_frequency(80);
+    g_networkStartMs = 0;
+
+    g_state = MachineState::DEEP_SLEEP;
+    break;
+  }
+
+    // ------------------------------------------------------------------
+    // Mode secours
+    // ------------------------------------------------------------------
+
+  case MachineState::RESCUE_MODE_ACTIVE:
+  {
+    if (g_rescueStartMs == 0)
+    {
+      softap_start();
+      g_rescueStartMs = millis();
+    }
+
+    softap_loop();
+
+    if (millis() - g_rescueStartMs > RESCUE_AUTO_OFF_MS)
+    {
+      softap_stop();
+      g_rescueStartMs = 0;
+      g_state = MachineState::DEEP_SLEEP;
+    }
+    break;
+  }
+
+  } // switch
 }
 
