@@ -1,5 +1,55 @@
-Bonjour, je veux coder une pre-main sur un projet de ronde de securité pour pouvoir utiliser dans une main.cpp sur plateformIO. Et j'ai besoin que tu genere une meilleur prompts en suivant ce image source de flux de donnée, activité et foctionnalité et le code sont header est le fichier .txt qui comporte les fonction et configurations necessaire dans le code 
-commande teste:
-pio run -e littlefs_test
-pio run -e littlefs_test -t upload
-pio device monitor -e littlefs_test
+# Interfaces et configuration du firmware
+
+Ce dossier regroupe les interfaces publiques des modules firmware, les
+paramètres matériels et les formats de données. Les implémentations se trouvent
+dans `../src/`.
+
+## Fichiers principaux
+
+- `system_config.h` : identifiant du boîtier, configuration cellulaire et
+  MQTT, sujets, délais, LittleFS et SoftAP. Ne pas y publier de secrets réels.
+- `pins_config.h` : brochage ESP32 pour RFID/SPI, RTC/I2C, SIM/UART, boutons,
+  voyants, buzzer et batterie.
+- `log_format.h` : format CSV fixe des logs, statuts d’envoi et API LittleFS.
+- `machine_state.h` : états prévus pour le parcours de pointage et de
+  transmission.
+- `hal/sim_manager.h` : alimentation et connexion du modem SIM7600.
+- `hal/mqtt_manager.h` : initialisation/connexion MQTT, publication, ACK et
+  reconnexion.
+- `hal/softap_manager.h` : démarrage du point d’accès et service HTTP local.
+- `hal/rtc_ds3231.h` : lecture, validation et synchronisation de l’heure.
+- `hal/rfid_rc522.h` : API RFID ; le pilote actuel utilise Adafruit PN532,
+  vérifier le matériel réel malgré le nom RC522.
+- `hal/power_manager.h` : deep sleep, sources de réveil, fréquence CPU et
+  fonctions de mesure batterie.
+
+## Règles à préserver
+
+- Le Wi-Fi de l’ESP32 sert au dashboard local ; l’accès Internet et MQTT passent
+  par les données cellulaires du SIM7600.
+- Au démarrage, le gestionnaire vérifie si une session de données du SIM7600
+  subsiste après un reset de l’ESP32 et la ferme avant toute reconnexion.
+- Le certificat CA TLS doit être provisionné dans le modem et n’est jamais
+  copié dans le firmware.
+- Un log n’est supprimé qu’après son ACK applicatif. Les échecs restent
+  conservés avec le statut `2`; le statut `0` indique un envoi/ACK en attente.
+- Les noms et formats définis dans les en-têtes doivent rester synchronisés
+  avec leurs implémentations dans `../src/`.
+
+## Diagnostic de l’échec `AT+CMQTTSTART`
+
+Le gestionnaire doit recevoir `OK`, puis l’URC `+CMQTTSTART: 0` pour confirmer
+le démarrage du service MQTT. Si l’étape échoue, le moniteur série distingue
+maintenant une commande rejetée (`ERROR` ou `+CME ERROR`), l’absence de réponse
+`OK`, le délai d’attente de l’URC et le code de résultat du modem. Recompiler
+et téléverser `esp32dev`, puis utiliser ces lignes de diagnostic avant de
+modifier les paramètres TLS ou HiveMQ : ces réglages ne sont pas encore atteints
+tant que le service MQTT du modem ne démarre pas.
+
+Vérifier également le modèle et la version de firmware du SIM7600 (`ATI`) et
+tester `AT+CMQTTSTART` directement, modem réinitialisé, avec un terminal série
+adapté. Ne pas brancher simultanément deux pilotes sur l’UART du modem.
+
+Les modules ne sont pas tous reliés au flux de production de `main.cpp` ;
+consulter le README à la racine du dépôt pour connaître l’état d’intégration et
+les limites actuelles.

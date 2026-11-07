@@ -112,34 +112,19 @@ namespace
 
 void softap_start()
 {
-  // =================================================================
-  // MODE STATION (Pour simulation Wokwi)
-  // =================================================================
-  WiFi.mode(WIFI_STA);
-  WiFi.begin("Wokwi-GUEST", ""); // Connexion au réseau virtuel Wokwi
-
-  Serial.print("[WiFi] Connexion a Wokwi-GUEST");
-  while (WiFi.status() != WL_CONNECTED)
-  {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println("");
-  Serial.print("[WEB] Dashboard accessible sur : http://");
-  Serial.println(WiFi.localIP());
-
-  // En mode Station sur Wokwi, le serveur DNS du portail captif est inutile
-  // car vous accédez directement à l'IP attribuée par la passerelle.
-  // dnsServer.start(DNS_PORT, "*", WiFi.localIP());
-
-  // =================================================================
-  // MODE POINT D'ACCÈS (Pour matériel réel - Désactivé)
-  // =================================================================
-  /*
   WiFi.mode(WIFI_AP);
-  WiFi.softAP(RESCUE_SSID, AP_WIFI_PASSWORD);
-  dnsServer.start(DNS_PORT, "*", WiFi.softAPIP());
-  */
+  const IPAddress apIp(192, 168, 4, 1);
+  const IPAddress subnet(255, 255, 255, 0);
+
+  if (!WiFi.softAPConfig(apIp, apIp, subnet) ||
+      !WiFi.softAP(RESCUE_SSID, AP_WIFI_PASSWORD))
+  {
+    Serial.println("[WiFi] Echec demarrage du point d'acces local");
+    return;
+  }
+
+  Serial.print("[WiFi] Dashboard local: http://");
+  Serial.println(WiFi.softAPIP());
 
   // --- CONFIGURATION DU SERVEUR WEB ---
   const char *headerKeys[] = {"Cookie"};

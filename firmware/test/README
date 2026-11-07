@@ -66,10 +66,12 @@ se connectent pas à un broker et ne testent pas le callback MQTT réel. Vérifi
 séparément le flux réel d’ACK MQTT après que l’application appelle
 `mqtt_publish_log()` et traite régulièrement `mqtt_wait_ack()` jusqu’à la
 réception de l’ACK ou l’expiration du délai.
-Le fichier `src/main.cpp` actuel n’appelle pas encore ces API de gestion du
-stockage et de MQTT. Le comportement est implémenté dans des modules
-réutilisables, mais il n’est pas encore intégré au flux principal de
-l’application.
+Le fichier `src/main.cpp` démarre le SoftAP et maintient la connexion MQTT. Le
+test manuel de publication est déclenché par la lettre `p` dans le moniteur
+série et utilise `mqtt_publish_log()`/`mqtt_wait_ack()`. La lecture RFID,
+l’association d’un badge aux données métier et la création normale des logs ne
+sont pas encore raccordées à la boucle principale ; le test `p` crée seulement
+un log de démonstration.
 
 L’environnement de test autorise le formatage si le montage échoue. Le
 formatage efface la partition LittleFS ; téléversez et exécutez ce test
@@ -86,3 +88,65 @@ actuellement `0x150000` octets à LittleFS, alors que le cahier des charges
 prévoit une partition de 2 Mio. Toute modification du partitionnement peut
 affecter le contenu existant de la mémoire flash et doit être coordonnée avec
 l’équipe firmware/matériel.
+
+Réseau local et connexion MQTT cellulaire
+-----------------------------------------
+
+Le point d’accès Wi-Fi de l’ESP32 sert uniquement à consulter le dashboard
+localement (`192.168.4.1`). Il ne fournit pas l’accès Internet. Le modem SIM7600
+assure la connexion de données cellulaires et la connexion MQTT/TLS au broker
+avec son client MQTT natif. Le certificat CA n’est pas embarqué dans le
+firmware : `MQTT_TLS_CA_FILE` doit désigner le fichier déjà provisionné dans le
+modem. Vérifiez le nom exact du fichier et la prise en charge des commandes
+MQTT/TLS par la version de firmware du modem utilisé ; en cas d’échec TLS,
+n’ajoutez pas de certificat au dépôt et ne désactivez pas la validation.
+
+Pour vérifier l’application sur le matériel :
+
+- Compilation : `pio run -e esp32dev`
+- Téléversement : `pio run -e esp32dev -t upload`
+- Moniteur série : `pio device monitor -e esp32dev`
+
+Le moniteur série permet de distinguer le démarrage du point d’accès, l’état
+cellulaire et le résultat de la connexion MQTT. Le test LittleFS décrit plus
+haut ne valide pas ces échanges radio ou MQTT ; ceux-ci nécessitent le modem,
+une carte SIM avec service de données et un broker accessible.
+
+Test manuel de publication MQTT
+-------------------------------
+
+Avec le firmware `esp32dev` téléversé et le moniteur série ouvert à 115200 bauds,
+attendez les messages de connexion au broker, puis envoyez la lettre `p`.
+L’application ajoute un log de test horodaté par le RTC et le publie sur le
+sujet de données `ronde/boitier/PN-01/data`. Le moniteur confirme la publication
+par le modem, puis indique si l’ACK applicatif correspondant est reçu sur le
+sujet ACK. Pour que le test soit confirmé, le backend doit répondre avec un
+JSON contenant le même champ numérique `id` que le log publié, par exemple
+`{"id":0}`. Le sujet est construit à partir de `DEVICE_ID` ; adaptez-le si
+l’identifiant configuré n’est pas `PN-01`.
+
+Si l’ACK est reçu, le log de test est supprimé de LittleFS selon le flux normal.
+En cas d’échec de publication ou d’absence d’ACK dans le délai configuré, le log
+reste stocké avec le statut d’erreur. Le test requiert une heure RTC valide ; il
+ne s’exécute pas si le MQTT est déconnecté. Il écrit dans le fichier de
+production `/logs.csv`, alors utilisez un appareil de test ou assurez-vous que
+ce log peut être conservé/supprimé sans conséquence.
+
+Limites fonctionnelles actuellement connues
+--------------------------------------------
+
+- Le dashboard expose les routes de connexion, affichage, téléchargement,
+  état, synchronisation RTC et purge. Dans `/api/status`, l’heure, la batterie
+  et les compteurs sont des valeurs de démonstration ; seule l’occupation
+  LittleFS est mesurée.
+- Le SoftAP reste actif après expiration de la session du dashboard.
+- Le pilote RFID utilise PN532 (bibliothèque Adafruit) ; vérifier que le
+  matériel réel est PN532, car certains noms de fichiers/commentaires parlent
+  encore de RC522. Les fonctions RFID de réveil/veille ne sont pas réalisées.
+- La gestion de l’énergie et le deep sleep existent comme fonctions isolées,
+  mais ne sont pas intégrés au parcours applicatif. Le pourcentage de batterie
+  est actuellement simulé.
+- La boucle normale n’effectue pas encore le pointage RFID, l’association
+  agent/checkpoint ou le renvoi automatique des logs conservés.
+- Le parseur MQTT doit être validé avec les URC exactes du firmware SIM7600
+  utilisé, notamment pour la réception du sujet et du payload.
