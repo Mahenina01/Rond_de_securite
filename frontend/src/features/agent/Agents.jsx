@@ -4,6 +4,8 @@ import IconButton from "../../components/ui/IconButton";
 import AddIcon from "../../assets/icons/add.svg?react";
 import Delete from "../../assets/icons/delete.svg?react";
 import DataTable from "../../components/ui/DataTable";
+import PageHeader from "../../components/layout/PageHeader";
+import StatusBadge from "../../components/ui/StatusBadge";
 import Modal from "../../components/ui/Modal";
 import Button from "../../components/ui/Button";
 import UserIcon from "../../assets/icons/user-round-plus.svg?react";
@@ -268,15 +270,9 @@ const Agents = () => {
     {
       header: t("Statut"),
       render: (row) => (
-        <span
-          className={
-            row.isActive
-              ? "text-sm font-medium text-success"
-              : "text-sm font-medium text-danger"
-          }
-        >
+        <StatusBadge tone={row.isActive ? "success" : "neutral"}>
           {row.isActive ? t("Actif") : t("Inactif")}
-        </span>
+        </StatusBadge>
       ),
     },
     {
@@ -322,16 +318,26 @@ const Agents = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-6 p-4 rounded-lg bg-surface">
-      <h1 className="font-sans text-xl text-text-primary">
-        {t("Gestion des Agents")}
-      </h1>
+    <div className="flex flex-col gap-6 rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <PageHeader
+        title="Gestion des agents"
+        description="Consultez les profils, les coordonnées et le statut des agents."
+        actions={
+          <IconButton
+            isButton={true}
+            iconSVG={AddIcon}
+            text="Nouvel agent"
+            onClick={handleOpenCreate}
+          />
+        }
+      />
 
-      <div className="flex flex-col items-start justify-between w-full gap-4 sm:flex-row sm:items-center">
-        <div className="w-full sm:w-[320px]">
+      <div className="flex flex-col items-start justify-between gap-3 border-b border-border pb-4 sm:flex-row sm:items-center">
+        <div className="w-full sm:max-w-sm">
           <Input
             variant="search"
             placeholder={t("Recherche...")}
+            aria-label={t("Rechercher un agent")}
             name="searchQuery"
             value={searchQuery}
             onChange={(value) => {
@@ -343,17 +349,9 @@ const Agents = () => {
             }}
           />
         </div>
-
-        <IconButton
-          isButton={true}
-          iconSVG={AddIcon}
-          text="Nouvel agent"
-          onClick={handleOpenCreate}
-        />
-      </div>
-
-      <div className="text-sm font-semibold text-gray-800">
-        {t("Résultats")} ({formattedCount})
+        <p className="text-sm font-medium text-text-secondary" aria-live="polite">
+          {t("Résultats")} ({formattedCount})
+        </p>
       </div>
 
       {loading ? (

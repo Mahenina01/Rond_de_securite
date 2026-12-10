@@ -8,6 +8,9 @@ const pageTitles = {
   "/agents": "Gestion des agents",
   "/devices": "Gestion des appareils",
   "/locations": "Points de contrôle",
+  "/departements": "Gestion des départements",
+  "/alertes": "Gestion des alertes",
+  "/regles-pointage": "Règles de pointage",
   "/settings": "Paramètres",
   "/reports": "Rapports d'audit",
   "/signin": "Connexion",
@@ -26,7 +29,12 @@ const NavBar = ({
   const location = useLocation();
   const { t } = useLanguage();
 
-  const title = t(pageTitles[location.pathname] ?? "Page introuvable");
+  const title = t(
+    pageTitles[location.pathname] ??
+      (location.pathname.startsWith("/departements/")
+        ? "Détail du département"
+        : "Page introuvable"),
+  );
   return (
     <header className="flex w-full items-center justify-between gap-2 border-b bg-surface px-3 py-2 sm:px-4 sm:py-3 border-text-muted">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -55,9 +63,9 @@ const NavBar = ({
             )}
           </svg>
         </button>
-        <h1 className="truncate font-sans text-lg text-primary sm:text-2xl">
+        <span aria-hidden="true" className="truncate font-sans text-lg text-primary sm:text-2xl">
           {title}
-        </h1>
+        </span>
       </div>
       <div className="flex shrink-0 flex-row items-center justify-end gap-2 sm:gap-4">
         <button

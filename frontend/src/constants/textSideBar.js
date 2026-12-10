@@ -4,6 +4,9 @@ import DeviceIcon from "../assets/icons/device-out.svg?react";
 import LocationIcon from "../assets/icons/signpost.svg?react";
 import LogIcon from "../assets/icons/export.svg?react";
 import SettingIcon from "../assets/icons/setting-outlined.svg?react";
+import DepartementIcon from "../assets/icons/users.svg?react";
+import AlertIcon from "../assets/icons/alert-outlined.svg?react";
+import RuleIcon from "../assets/icons/signpost.svg?react";
 
 const textVariant = {
   dashboard: {
@@ -21,6 +24,18 @@ const textVariant = {
   location: {
     icon: LocationIcon,
     text: "Point de contrôle",
+  },
+  departements: {
+    icon: DepartementIcon,
+    text: "Départements",
+  },
+  alerts: {
+    icon: AlertIcon,
+    text: "Gestion des alertes",
+  },
+  pointageRules: {
+    icon: RuleIcon,
+    text: "Règles de pointage",
   },
   logs: {
     icon: LogIcon,

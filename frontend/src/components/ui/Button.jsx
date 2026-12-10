@@ -65,6 +65,7 @@ export default function Button({
   variant = "primary",
   state = "default",
   disabled = false,
+  loading = false,
   type = "button",
   className = "",
   onClick,
@@ -72,6 +73,7 @@ export default function Button({
 }) {
   const isDisabled =
     disabled ||
+    loading ||
     state === "disabled" ||
     state === "outline" ||
     state === "waiting";
@@ -90,6 +92,7 @@ export default function Button({
     <button
       type={type}
       disabled={isDisabled}
+      aria-busy={loading || state === "waiting" || undefined}
       onClick={onClick}
       className={`${baseStyles} ${stateClass} ${className}`}
       {...props}

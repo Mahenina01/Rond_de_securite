@@ -4,6 +4,8 @@ import Input from "../../components/ui/Input";
 import DataTable from "../../components/ui/DataTable";
 import Delete from "../../assets/icons/delete.svg?react";
 import Modal from "../../components/ui/Modal";
+import PageHeader from "../../components/layout/PageHeader";
+import StatusBadge from "../../components/ui/StatusBadge";
 import DeviceIcon from "../../assets/icons/device-out.svg?react";
 import devicesService from "../../service/devciesService";
 import toast from "react-hot-toast";
@@ -315,21 +317,16 @@ export default function DeviceManagementPage() {
       accessor: "deviceCode",
     },
     {
-      header: t("Matricule agent"),
-      accessor: "agentCode",
+      header: t("Nom de l'agent"),
+      render: (row) =>
+        agents.find((agent) => agent.agentCode === row.agentCode)?.name ?? "—",
     },
     {
       header: t("Statut"),
       render: (row) => (
-        <span
-          className={
-            row.isActive
-              ? "text-sm font-medium text-success"
-              : "text-sm font-medium text-danger"
-          }
-        >
+        <StatusBadge tone={row.isActive ? "success" : "neutral"}>
           {row.isActive ? t("Actif") : t("Inactif")}
-        </span>
+        </StatusBadge>
       ),
     },
     {
@@ -375,29 +372,29 @@ export default function DeviceManagementPage() {
   ];
 
   return (
-    <div className="flex w-full flex-col gap-6 rounded-[16px] border border-gray-200 bg-white p-6 shadow-sm">
-      {/* Titre et bouton d'ajout */}
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <h2 className="text-xl font-bold text-gray-900">
-          {t("Gestion des appareils")}
-        </h2>
+    <div className="flex w-full flex-col gap-6 rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <PageHeader
+        title="Gestion des appareils"
+        description="Associez les appareils de ronde aux agents responsables."
+        actions={
+          <Button
+            type="button"
+            variant="primary"
+            onClick={handleOpenCreate}
+            className="gap-2 text-sm"
+          >
+            <span className="text-lg leading-none" aria-hidden="true">+</span>
+            {t("Nouvel appareil")}
+          </Button>
+        }
+      />
 
-        <Button
-          type="button"
-          variant="primary"
-          onClick={handleOpenCreate}
-          className="gap-2 text-sm"
-        >
-          <span className="text-lg leading-none">+</span>
-          {t("Nouvel appareil")}
-        </Button>
-      </div>
-
-      {/* Recherche */}
-      <div className="w-full sm:w-[320px]">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="w-full sm:max-w-sm">
         <Input
           variant="search"
           placeholder={t("Rechercher un appareil...")}
+          aria-label={t("Rechercher un appareil...")}
           name="searchQuery"
           value={searchQuery}
           onChange={(valueOrEvent) => {
@@ -409,11 +406,10 @@ export default function DeviceManagementPage() {
             setSearchQuery(value);
           }}
         />
-      </div>
-
-      {/* Compteur */}
-      <div className="text-sm font-semibold text-gray-800">
-        {t("Résultats")} ({formattedCount})
+        </div>
+        <p className="text-sm font-medium text-text-secondary" aria-live="polite">
+          {t("Résultats")} ({formattedCount})
+        </p>
       </div>
 
       {/* Tableau */}

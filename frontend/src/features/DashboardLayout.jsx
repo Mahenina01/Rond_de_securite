@@ -3,7 +3,6 @@ import { Outlet, useNavigate } from "react-router";
 import Sidebar from "../components/layout/SideBar";
 import Navbar from "../components/layout/NavBar";
 import useLanguage from "../context/useLanguage";
-import logoService from "../service/logoService";
 import authService from "../service/authService";
 import notificationsService from "../service/notificationsService";
 import { connectNotificationWebSocket } from "../service/notificationWebSocket";
@@ -78,8 +77,6 @@ const DashboardLayout = () => {
   const { t } = useLanguage();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
-  const [logoUrl, setLogoUrl] = useState(null);
-  const [hasLogo, setHasLogo] = useState(false);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -136,32 +133,6 @@ const DashboardLayout = () => {
   useEffect(() => {
     let cancelled = false;
 
-    const loadLogo = async () => {
-      try {
-        const logo = await logoService.getCurrent();
-        const imageUrl = await logoService.getImageUrl(logo?.photo);
-        if (cancelled) {
-          revokeBlobUrl(imageUrl);
-          return;
-        }
-        setLogoUrl(imageUrl);
-        setHasLogo(Boolean(logo?.photo));
-      } catch (error) {
-        if (!cancelled && error.response?.status !== 404) {
-          showError(error, t("Impossible de charger le logo."));
-        }
-      }
-    };
-
-    loadLogo();
-    return () => {
-      cancelled = true;
-    };
-  }, [t]);
-
-  useEffect(() => {
-    let cancelled = false;
-
     const unsubscribe = connectNotificationWebSocket({
       onNotificationReceived: (notification) => {
         const isNew = !seenIds.current.has(notification.id);
@@ -173,7 +144,10 @@ const DashboardLayout = () => {
         if (!isNew) return;
 
         const show =
-          notification.type === "NOT_VALIDATED" ? toast.error : toast.success;
+          notification.type === "NOT_VALIDATED" ||
+          notification.type === "CHECKIN_MISSING"
+            ? toast.error
+            : toast.success;
         show(`${notification.title}: ${notification.description}`);
       },
       onError: (error) => {
@@ -232,13 +206,7 @@ const DashboardLayout = () => {
     };
   }, [t]);
 
-  useEffect(() => () => revokeBlobUrl(logoUrl), [logoUrl]);
   useEffect(() => () => revokeBlobUrl(profilePhotoUrl), [profilePhotoUrl]);
-
-  const handleLogoUpdated = async (photoPath) => {
-    setLogoUrl(await logoService.getImageUrl(photoPath));
-    setHasLogo(true);
-  };
 
   const handleProfilePhotoUpdated = async () => {
     const profile = await authService.getProfile();
@@ -267,7 +235,7 @@ const DashboardLayout = () => {
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <Sidebar logoUrl={logoUrl} onNavigate={() => setIsSidebarOpen(false)} />
+        <Sidebar onNavigate={() => setIsSidebarOpen(false)} />
       </aside>
 
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden md:ml-64">
@@ -286,9 +254,6 @@ const DashboardLayout = () => {
         <main className="flex-1 min-h-0 p-4 overflow-y-auto sm:p-6">
           <Outlet
             context={{
-              hasLogo,
-              logoUrl,
-              onLogoUpdated: handleLogoUpdated,
               onProfilePhotoUpdated: handleProfilePhotoUpdated,
             }}
           />

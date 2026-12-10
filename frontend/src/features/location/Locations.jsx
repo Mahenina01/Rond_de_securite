@@ -4,6 +4,8 @@ import AddIcon from "../../assets/icons/add.svg?react";
 import Input from "../../components/ui/Input";
 import IconButton from "../../components/ui/IconButton";
 import DataTable from "../../components/ui/DataTable";
+import PageHeader from "../../components/layout/PageHeader";
+import StatusBadge from "../../components/ui/StatusBadge";
 import Button from "../../components/ui/Button";
 import SignPost from "../../assets/icons/signpost.svg?react";
 import Modal from "../../components/ui/Modal";
@@ -376,15 +378,9 @@ const Locations = () => {
     {
       header: t("Statut"),
       render: (row) => (
-        <span
-          className={
-            row.isActive
-              ? "text-sm font-medium text-success"
-              : "text-sm font-medium text-danger"
-          }
-        >
+        <StatusBadge tone={row.isActive ? "success" : "neutral"}>
           {row.isActive ? t("Actif") : t("Inactif")}
-        </span>
+        </StatusBadge>
       ),
     },
     {
@@ -453,25 +449,27 @@ const Locations = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-6 p-4 rounded-lg bg-surface">
-      <div className="flex flex-col items-start justify-between w-full gap-4 sm:flex-row sm:items-center">
-        <h1 className="font-sans text-xl text-text-primary">
-          {t("Gestion des points de contrôle")}
-        </h1>
-
-        <IconButton
-          isButton={true}
-          iconSVG={AddIcon}
-          text={t("Nouveau point de contrôle")}
-          onClick={handleOpenCreate}
-        />
-      </div>
+    <div className="flex flex-col gap-6 rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <PageHeader
+        title="Gestion des points de contrôle"
+        description="Recherchez et gérez les emplacements de ronde existants."
+        actions={
+          <IconButton
+            isButton={true}
+            iconSVG={AddIcon}
+            text={t("Nouveau point de contrôle")}
+            onClick={handleOpenCreate}
+          />
+        }
+      />
 
       {/* Recherche */}
-      <div className="w-full sm:w-[320px]">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="w-full sm:max-w-sm">
         <Input
           variant="search"
           placeholder={t("Rechercher un point de contrôle...")}
+          aria-label={t("Rechercher un point de contrôle")}
           name="searchQuery"
           value={searchQuery}
           onChange={(valueOrEvent) => {
@@ -483,10 +481,10 @@ const Locations = () => {
             setSearchQuery(value);
           }}
         />
-      </div>
-
-      <div className="text-sm font-semibold text-gray-800">
-        {t("Résultats")} ({formattedCount})
+        </div>
+        <p className="text-sm font-medium text-text-secondary" aria-live="polite">
+          {t("Résultats")} ({formattedCount})
+        </p>
       </div>
 
       {/* Tableau */}
