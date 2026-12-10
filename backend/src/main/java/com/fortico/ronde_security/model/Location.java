@@ -15,6 +15,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ForeignKey;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 
 @Entity
 @Table(name = "location", uniqueConstraints = {
@@ -38,6 +40,12 @@ public class Location {
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "agent_id", foreignKey = @ForeignKey(name = "fk_locations_agent"))
     private Agents agent;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "departement_id", foreignKey = @ForeignKey(name = "fk_locations_departement"))
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Departement departement;
 
     @Builder.Default
     @Column(name = "is_active", nullable = false)

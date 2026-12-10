@@ -12,6 +12,7 @@ import com.fortico.ronde_security.repo.AlertsRepository;
 import com.fortico.ronde_security.repo.AgentRepository;
 import com.fortico.ronde_security.repo.LocationRepository;
 import com.fortico.ronde_security.repo.LogsRepository;
+import com.fortico.ronde_security.repo.PointageRuleRepository;
 
 import com.fortico.ronde_security.model.Agents;
 import com.fortico.ronde_security.model.Location;
@@ -31,6 +32,7 @@ public class LocationServiceImpl implements LocationService {
     private final AgentRepository agentRepository;
     private final AlertsRepository alertsRepository;
     private final LogsRepository logsRepository;
+    private final PointageRuleRepository pointageRuleRepository;
 
     @Override
     public LocationResponse create(LocationRequest request) {
@@ -161,6 +163,7 @@ public class LocationServiceImpl implements LocationService {
                     "Impossible de supprimer cet emplacement : des logs ou des alertes y sont associés.");
         }
 
+        pointageRuleRepository.deleteByLocation_Id(id);
         locationRepository.delete(location);
     }
 

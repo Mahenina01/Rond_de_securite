@@ -8,6 +8,7 @@ import com.fortico.ronde_security.repo.AlertsRepository;
 import com.fortico.ronde_security.repo.AgentRepository;
 import com.fortico.ronde_security.repo.DevicesRepository;
 import com.fortico.ronde_security.repo.LocationRepository;
+import com.fortico.ronde_security.repo.PointageRuleRepository;
 import com.fortico.ronde_security.repo.LogsRepository;
 import com.fortico.ronde_security.service.dashboard.DeviceStatusHistoryService;
 import com.fortico.ronde_security.model.Agents;
@@ -23,6 +24,7 @@ public class AgentServiceImpl implements AgentService {
     private final AlertsRepository alertsRepository;
     private final DevicesRepository devicesRepository;
     private final LocationRepository locationRepository;
+    private final PointageRuleRepository pointageRuleRepository;
     private final LogsRepository logsRepository;
     private final DeviceStatusHistoryService deviceStatusHistoryService;
 
@@ -31,12 +33,14 @@ public class AgentServiceImpl implements AgentService {
             AlertsRepository alertsRepository,
             DevicesRepository devicesRepository,
             LocationRepository locationRepository,
+            PointageRuleRepository pointageRuleRepository,
             LogsRepository logsRepository,
             DeviceStatusHistoryService deviceStatusHistoryService) {
         this.agentRepository = agentRepository;
         this.alertsRepository = alertsRepository;
         this.devicesRepository = devicesRepository;
         this.locationRepository = locationRepository;
+        this.pointageRuleRepository = pointageRuleRepository;
         this.logsRepository = logsRepository;
         this.deviceStatusHistoryService = deviceStatusHistoryService;
     }
@@ -109,6 +113,7 @@ public class AgentServiceImpl implements AgentService {
         alertsRepository.deleteByLocationId_Agent_Id(id);
         deviceStatusHistoryService.recordAgentDevicesDeleted(id);
         devicesRepository.deleteByAgent_Id(id);
+        pointageRuleRepository.deleteByLocation_Agent_Id(id);
         locationRepository.deleteByAgent_Id(id);
         agentRepository.delete(agent);
     }

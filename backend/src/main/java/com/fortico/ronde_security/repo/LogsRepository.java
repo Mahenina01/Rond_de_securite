@@ -44,6 +44,12 @@ public interface LogsRepository extends JpaRepository<Logs, Long>, JpaSpecificat
       Instant from,
       Instant to);
 
+  long countByLocationId_IdAndStatusAndTimestampGreaterThanEqualAndTimestampLessThan(
+      Long locationId,
+      LogStatus status,
+      Instant from,
+      Instant to);
+
   // Filtrer par statut
   List<Logs> findByStatus(LogStatus status);
 

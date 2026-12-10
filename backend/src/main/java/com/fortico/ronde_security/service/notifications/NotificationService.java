@@ -12,6 +12,11 @@ public interface NotificationService {
         String description,
         String type);
 
+    NotificationResponse createFromAutomatedAlert(
+        String title,
+        String description,
+        String type);
+
     NotificationResponse createRejectedMqtt(
         String title,
         String description,

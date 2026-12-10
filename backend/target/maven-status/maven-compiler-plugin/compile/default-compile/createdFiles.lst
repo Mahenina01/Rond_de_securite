@@ -1,10 +1,8 @@
 com/fortico/ronde_security/repo/LocationRepository.class
 com/fortico/ronde_security/dtos/location/LocationRequest.class
-com/fortico/ronde_security/model/Logo$LogoBuilder.class
 com/fortico/ronde_security/model/Notification$NotificationBuilder.class
 com/fortico/ronde_security/dtos/alerts/AlertsRequest.class
 com/fortico/ronde_security/dtos/location/LocationResponse.class
-com/fortico/ronde_security/dtos/logo/Logorequest.class
 com/fortico/ronde_security/dtos/user/ChangePasswordRequest.class
 com/fortico/ronde_security/dtos/agent/AgentResponse.class
 com/fortico/ronde_security/service/devices/DevicesService.class
@@ -21,12 +19,10 @@ com/fortico/ronde_security/dtos/devices/DeviceProvisioningResponse.class
 com/fortico/ronde_security/dtos/Agent/AgentRequest.class
 com/fortico/ronde_security/utils/HmacUtils.class
 com/fortico/ronde_security/dtos/Agent/AgentResponse.class
-com/fortico/ronde_security/service/logo/LogoStorageService.class
 com/fortico/ronde_security/repo/AlertsRepository.class
 com/fortico/ronde_security/model/Location.class
 com/fortico/ronde_security/controller/LogsController.class
 com/fortico/ronde_security/service/agents/AgentServiceImpl.class
-com/fortico/ronde_security/service/logo/LogoService.class
 com/fortico/ronde_security/dtos/user/LoginRequest.class
 com/fortico/ronde_security/config/SecurityConfig.class
 com/fortico/ronde_security/utils/DeviceCryptoUtils.class
@@ -46,7 +42,6 @@ com/fortico/ronde_security/service/alerts/AlertsRealtimeService.class
 com/fortico/ronde_security/repo/UserRepository.class
 com/fortico/ronde_security/exception/DuplicateResourceException.class
 com/fortico/ronde_security/controller/DevicesController.class
-com/fortico/ronde_security/service/logo/LogoServiceImpl.class
 com/fortico/ronde_security/model/Location$LocationBuilder.class
 com/fortico/ronde_security/enums/Role.class
 com/fortico/ronde_security/service/notifications/NotificationServiceImpl.class
@@ -59,8 +54,6 @@ com/fortico/ronde_security/dtos/logs/LogsRequest.class
 com/fortico/ronde_security/service/logs/LogService.class
 com/fortico/ronde_security/filter/JwtUtils.class
 com/fortico/ronde_security/repo/NotificationRepository.class
-com/fortico/ronde_security/model/Logo.class
-com/fortico/ronde_security/dtos/logo/LogoResponse.class
 com/fortico/ronde_security/exception/ResourceNotFoundException.class
 com/fortico/ronde_security/repo/AgentRepository.class
 com/fortico/ronde_security/config/MqttConfig.class
@@ -77,8 +70,5 @@ com/fortico/ronde_security/model/Notification.class
 com/fortico/ronde_security/dtos/notification/NotificationResponse.class
 com/fortico/ronde_security/exception/ApiError.class
 com/fortico/ronde_security/service/notifications/NotificationService.class
-com/fortico/ronde_security/config/LogoWebConfig.class
 com/fortico/ronde_security/config/WebSocketConfig.class
-com/fortico/ronde_security/controller/LogoController.class
-com/fortico/ronde_security/repo/LogoRepository.class
 com/fortico/ronde_security/dtos/user/UserResponse.class

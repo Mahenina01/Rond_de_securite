@@ -26,4 +26,6 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
 
     List<Location> findByAgentIsNull();
 
+    List<Location> findByDepartement_Id(Long departementId);
+
 }

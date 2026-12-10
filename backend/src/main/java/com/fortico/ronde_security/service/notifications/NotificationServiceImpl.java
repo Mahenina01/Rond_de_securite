@@ -50,7 +50,16 @@ public class NotificationServiceImpl implements NotificationService {
                         String title,
                         String description,
                         String type) {
-                return saveMqttNotification(title, description, type);
+                return saveRealtimeNotification(title, description, type);
+        }
+
+        @Override
+        @Transactional
+        public NotificationResponse createFromAutomatedAlert(
+                        String title,
+                        String description,
+                        String type) {
+                return saveRealtimeNotification(title, description, type);
         }
 
         @Override
@@ -59,10 +68,10 @@ public class NotificationServiceImpl implements NotificationService {
                         String title,
                         String description,
                         String type) {
-                return saveMqttNotification(title, description, type);
+                return saveRealtimeNotification(title, description, type);
         }
 
-        private NotificationResponse saveMqttNotification(
+        private NotificationResponse saveRealtimeNotification(
                         String title,
                         String description,
                         String type) {
