@@ -24,8 +24,15 @@ namespace
 // INITIALISATION PN532
 // =====================================================
 
-bool RFID_Init(uint8_t ssPin, uint8_t sckPin, uint8_t misoPin, uint8_t mosiPin)
+bool RFID_Init(uint8_t ssPin, uint8_t resetPin, uint8_t sckPin, uint8_t misoPin, uint8_t mosiPin)
 {
+    // RSTPD_N est actif a l'etat bas.
+    pinMode(resetPin, OUTPUT);
+    digitalWrite(resetPin, LOW);
+    delay(10);
+    digitalWrite(resetPin, HIGH);
+    delay(100);
+
     // Configuration SPI
     rfidSPI->begin(
         sckPin,

@@ -21,6 +21,7 @@ void setup()
 
   rfidReady = RFID_Init(
       RFID_CS_PIN,
+      RFID_RST_PIN,
       RFID_SCK_PIN,
       RFID_MISO_PIN,
       RFID_MOSI_PIN);
