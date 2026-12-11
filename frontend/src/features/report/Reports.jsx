@@ -11,6 +11,7 @@ import logsService from "../../service/logsService";
 import devicesService from "../../service/devciesService";
 import toast from "react-hot-toast";
 import useLanguage from "../../context/useLanguage";
+import PageHeader from "../../components/layout/PageHeader";
 
 const getErrorMessage = (error, fallback) =>
   error?.response?.data?.message ||
@@ -262,26 +263,19 @@ const Reports = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col flex-1 gap-4 p-4 rounded-lg bg-surface">
-        {/* En-tête */}
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex flex-col flex-1 gap-2">
-            <h1 className="font-sans text-xl text-text-primary">
-              {t("Rapports d'audit")}
-            </h1>
-
-            <p className="font-sans text-sm text-text-secondary">
-              {t("Événements enregistrés par les dispositifs")}
-            </p>
-          </div>
-
-          <IconButton
-            className="w-auto"
-            isButton={true}
-            text={t("Générer rapport")}
-            onClick={() => setIsModalOpen(true)}
-          />
-        </div>
+      <div className="flex flex-1 flex-col gap-5 rounded-xl border border-border bg-surface p-5 shadow-sm">
+        <PageHeader
+          title="Rapports d'audit"
+          description="Événements enregistrés par les dispositifs."
+          actions={
+            <IconButton
+              className="w-auto"
+              isButton={true}
+              text={t("Générer rapport")}
+              onClick={() => setIsModalOpen(true)}
+            />
+          }
+        />
 
         {/* Recherche locale dans les résultats chargés */}
         <div className="w-full sm:w-[320px]">
@@ -344,7 +338,7 @@ const Reports = () => {
                     date: event.target.value,
                   }))
                 }
-                className="w-full px-4 py-3 text-sm transition border rounded-lg outline-none border-text-muted bg-surface focus:border-primary focus:ring-2 focus:ring-blue-100"
+                className="w-full px-4 py-3 text-sm transition border rounded-lg outline-none border-text-muted bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div className="flex flex-col w-full gap-2">
@@ -364,7 +358,7 @@ const Reports = () => {
                     deviceId: event.target.value,
                   }))
                 }
-                className="w-full px-4 py-3 text-sm transition border rounded-lg outline-none border-text-muted bg-surface focus:border-primary focus:ring-2 focus:ring-blue-100"
+                className="w-full px-4 py-3 text-sm transition border rounded-lg outline-none border-text-muted bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">{t("Tous les appareils")}</option>
                 {devices.map((device) => (

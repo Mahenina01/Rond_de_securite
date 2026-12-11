@@ -13,9 +13,15 @@ public final class AlertsSpecification {
   }
 
   public static Specification<Alerts> hasStatus(AlertStatus status) {
-    return (root, query, cb) -> status == null
-        ? cb.conjunction()
-        : cb.equal(root.get("status"), status);
+    return (root, query, cb) -> {
+      if (status == null) {
+        return cb.conjunction();
+      }
+      if (status == AlertStatus.PENDING) {
+        return root.get("status").in(AlertStatus.PENDING, AlertStatus.OPEN);
+      }
+      return cb.equal(root.get("status"), status);
+    };
   }
 
   public static Specification<Alerts> hasLocationId(Long locationId) {

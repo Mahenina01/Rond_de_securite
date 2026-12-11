@@ -17,11 +17,11 @@ public interface LocationService {
             Long id,
             boolean active);
 
-    LocationResponse assignAgent(
+    LocationResponse assignDevice(
             Long locationId,
-            Long agentId);
+            Long deviceId);
 
-    List<LocationResponse> findByAgent(Long agentId);
+    List<LocationResponse> findByDevice(Long deviceId);
 
     List<LocationResponse> search(String name);
 

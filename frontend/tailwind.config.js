@@ -6,17 +6,28 @@ export default {
     extend: {
       // Palette de couleurs
       colors: {
+        brand: {
+          navy: "#1A2C44",
+          teal: "#0C9F8C",
+        },
+
         primary: {
-          DEFAULT: "#00A88F",
-          hover: "#008F7A",
-          light: "#007F70",
-          outline: "#00A88F",
-          waiting: "#008F7A",
+          DEFAULT: "#1A2C44",
+          hover: "#263C56",
+          light: "#526D82",
+          outline: "#1A2C44",
+          waiting: "#087F72",
+        },
+
+        accent: {
+          DEFAULT: "#0C9F8C",
+          light: "#E6F5F2",
+          hover: "#087F72",
         },
 
         secondary: {
-          DEFAULT: "#64748B",
-          hover: "#475569",
+          DEFAULT: "#1A2C44",
+          hover: "#263C56",
         },
 
         background: "rgb(var(--color-background) / <alpha-value>)",
@@ -32,8 +43,8 @@ export default {
         border: "rgb(var(--color-border) / <alpha-value>)",
 
         success: {
-          DEFAULT: "#16A34A",
-          light: "#DCFCE7",
+          DEFAULT: "#087F72",
+          light: "#E6F5F2",
         },
 
         danger: {
@@ -66,8 +77,8 @@ export default {
 
       // Ombres
       boxShadow: {
-        card: "0 2px 8px rgb(15 23 42 / 5%)",
-        dropdown: "0 8px 24px rgb(15 23 42 / 10%)",
+        card: "0 2px 8px rgb(26 44 68 / 6%)",
+        dropdown: "0 8px 24px rgb(26 44 68 / 12%)",
       },
 
       // Espacements personnalisés

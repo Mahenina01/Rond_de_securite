@@ -6,22 +6,30 @@ spring:
   datasource:
     url: "jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DATABASE:ronde_security}"
     username: ${POSTGRES_USER:postgres}
-    password: ${POSTGRES_PASSWORD:selesy20}
+    password: ${POSTGRES_PASSWORD:lucarj}
     driver-class-name: org.postgresql.Driver
 
   # JPA / Hibernate
   jpa:
     hibernate:
       ddl-auto: update
+    defer-datasource-initialization: true
     show-sql: false
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
+  sql:
+    init:
+      mode: always
   servlet:
     multipart:
       max-file-size: 5MB
       max-request-size: 5MB
+
+monitoring:
+  pointage:
+    fixed-delay-ms: ${POINTAGE_MONITORING_FIXED_DELAY_MS:60000}
 
 server:
   address: 0.0.0.0
@@ -65,5 +73,4 @@ springdoc:
     try-it-out-enabled: true
 app:
   upload:
-    logo-dir: uploads/logo
     user-dir: uploads/user

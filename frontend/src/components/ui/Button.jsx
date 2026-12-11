@@ -12,7 +12,7 @@ const baseStyles = [
   "duration-200",
   "focus-visible:outline-none",
   "focus-visible:ring-2",
-  "focus-visible:ring-primary",
+  "focus-visible:ring-accent-hover",
   "focus-visible:ring-offset-2",
 ].join(" ");
 
@@ -29,10 +29,10 @@ const variants = {
 
   outline: [
     "bg-transparent",
-    "text-text-secondary",
+    "text-accent-hover",
     "border",
-    "border-gray-300",
-    "hover:bg-gray-100",
+    "border-accent",
+    "hover:bg-accent-light",
   ].join(" "),
   disabled: [
     "cursor-not-allowed",
@@ -52,9 +52,9 @@ const stateStyles = {
   outline: [
     "cursor-not-allowed",
     "bg-transparent",
-    "text-primary-outline",
+    "text-accent-hover",
     "border-2",
-    "border-primary-outline",
+    "border-accent",
   ].join(" "),
 
   waiting: "cursor-wait bg-primary-waiting text-white border-0",
@@ -65,6 +65,7 @@ export default function Button({
   variant = "primary",
   state = "default",
   disabled = false,
+  loading = false,
   type = "button",
   className = "",
   onClick,
@@ -72,6 +73,7 @@ export default function Button({
 }) {
   const isDisabled =
     disabled ||
+    loading ||
     state === "disabled" ||
     state === "outline" ||
     state === "waiting";
@@ -90,6 +92,7 @@ export default function Button({
     <button
       type={type}
       disabled={isDisabled}
+      aria-busy={loading || state === "waiting" || undefined}
       onClick={onClick}
       className={`${baseStyles} ${stateClass} ${className}`}
       {...props}

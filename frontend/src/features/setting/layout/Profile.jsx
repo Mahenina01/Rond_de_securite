@@ -229,9 +229,9 @@ const Profile = ({ onProfilePhotoUpdated }) => {
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-6 rounded-lg bg-surface p-4 sm:p-6">
       <div>
-        <h1 className="font-sans text-xl font-semibold text-text-primary">
+        <h2 className="font-sans text-xl font-semibold text-text-primary">
           {t("Profil")}
-        </h1>
+        </h2>
         <p className="mt-1 text-sm text-text-secondary">
           {t("Gérez vos informations personnelles et votre sécurité.")}
         </p>

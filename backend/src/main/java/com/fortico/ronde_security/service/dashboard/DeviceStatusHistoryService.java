@@ -11,21 +11,17 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fortico.ronde_security.model.DeviceStatusHistory;
 import com.fortico.ronde_security.model.Devices;
 import com.fortico.ronde_security.repo.DeviceStatusHistoryRepository;
-import com.fortico.ronde_security.repo.DevicesRepository;
 
 @Service
 public class DeviceStatusHistoryService {
 
   private final DeviceStatusHistoryRepository historyRepository;
-  private final DevicesRepository devicesRepository;
   private final ApplicationEventPublisher eventPublisher;
 
   public DeviceStatusHistoryService(
       DeviceStatusHistoryRepository historyRepository,
-      DevicesRepository devicesRepository,
       ApplicationEventPublisher eventPublisher) {
     this.historyRepository = historyRepository;
-    this.devicesRepository = devicesRepository;
     this.eventPublisher = eventPublisher;
   }
 
@@ -50,13 +46,6 @@ public class DeviceStatusHistoryService {
   @Transactional
   public void recordDeleted(Devices device) {
     recordState(device.getId(), false, false, false);
-    publishStatsChange();
-  }
-
-  @Transactional
-  public void recordAgentDevicesDeleted(Long agentId) {
-    devicesRepository.findByAgent_Id(agentId)
-        .forEach(device -> recordState(device.getId(), false, false, false));
     publishStatsChange();
   }
 

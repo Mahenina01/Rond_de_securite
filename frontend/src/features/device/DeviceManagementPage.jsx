@@ -4,6 +4,8 @@ import Input from "../../components/ui/Input";
 import DataTable from "../../components/ui/DataTable";
 import Delete from "../../assets/icons/delete.svg?react";
 import Modal from "../../components/ui/Modal";
+import PageHeader from "../../components/layout/PageHeader";
+import StatusBadge from "../../components/ui/StatusBadge";
 import DeviceIcon from "../../assets/icons/device-out.svg?react";
 import devicesService from "../../service/devciesService";
 import toast from "react-hot-toast";
@@ -14,6 +16,20 @@ const emptyForm = {
   deviceCode: "",
   nameAgent: "",
   isActive: true,
+};
+
+const generateNextDeviceCode = (devices) => {
+  const highestNumber = devices.reduce((highest, device) => {
+    const match = /^PN-(\d{6})$/i.exec(device.deviceCode ?? "");
+    return match ? Math.max(highest, Number(match[1])) : highest;
+  }, 0);
+
+  const nextNumber = highestNumber + 1;
+  if (nextNumber > 999999) {
+    throw new Error("Tous les codes appareil PN à six chiffres sont utilisés.");
+  }
+
+  return `PN-${String(nextNumber).padStart(6, "0")}`;
 };
 
 const getErrorMessage = (error, fallback) =>
@@ -36,6 +52,7 @@ const getResponseList = (response) => {
 export default function DeviceManagementPage() {
   const { t } = useLanguage();
   const [devices, setDevices] = useState([]);
+  const [devicesLoadError, setDevicesLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [loading, setLoading] = useState(true);
@@ -84,8 +101,10 @@ export default function DeviceManagementPage() {
       }
 
       setDevices(list);
+      setDevicesLoadError(false);
     } catch (error) {
       console.error(t("Erreur de chargement des appareils :"), error);
+      setDevicesLoadError(true);
 
       toast.error(
         getErrorMessage(error, t("Impossible de charger les appareils.")),
@@ -143,7 +162,26 @@ export default function DeviceManagementPage() {
 
   // Ouvrir le formulaire de création
   const handleOpenCreate = () => {
+    if (loading) return;
+
+    if (devicesLoadError) {
+      toast.error(t("Impossible de générer un code sans charger les appareils."));
+      return;
+    }
+
+    let deviceCode;
+    try {
+      deviceCode = generateNextDeviceCode(devices);
+    } catch (error) {
+      toast.error(t(error.message));
+      return;
+    }
+
     resetForm();
+    setFormData({
+      ...emptyForm,
+      deviceCode,
+    });
     setIsModalOpen(true);
   };
 
@@ -153,11 +191,15 @@ export default function DeviceManagementPage() {
 
     setFormData({
       deviceCode: device.deviceCode ?? "",
-      nameAgent: device.nameAgent ?? "",
+      nameAgent:
+        device.nameAgent ??
+        agents.find((agent) => agent.agentCode === device.agentCode)?.name ??
+        "",
       isActive: device.isActive ?? true,
     });
 
     setFormError("");
+    setAgentSuggestionsOpen(false);
     setIsModalOpen(true);
   };
 
@@ -170,9 +212,13 @@ export default function DeviceManagementPage() {
       nameAgent: formData.nameAgent.trim(),
     };
 
-    if (!payload.deviceCode || !payload.nameAgent) {
+    if (!payload.deviceCode || (!editingDevice && !payload.nameAgent)) {
       setFormError(
-        t("Le code de l'appareil et le nom de l'agent sont obligatoires."),
+        t(
+          editingDevice
+            ? "Le code de l'appareil est obligatoire."
+            : "Le code de l'appareil et le nom de l'agent sont obligatoires.",
+        ),
       );
       return;
     }
@@ -306,7 +352,8 @@ export default function DeviceManagementPage() {
   const formattedCount = String(filteredDevices.length).padStart(2, "0");
 
   const isFormValid =
-    formData.deviceCode.trim() !== "" && formData.nameAgent.trim() !== "";
+    formData.deviceCode.trim() !== "" &&
+    (editingDevice || formData.nameAgent.trim() !== "");
 
   // Colonnes du tableau
   const deviceColumns = [
@@ -315,21 +362,16 @@ export default function DeviceManagementPage() {
       accessor: "deviceCode",
     },
     {
-      header: t("Matricule agent"),
-      accessor: "agentCode",
+      header: t("Nom de l'agent"),
+      render: (row) =>
+        agents.find((agent) => agent.agentCode === row.agentCode)?.name ?? "—",
     },
     {
       header: t("Statut"),
       render: (row) => (
-        <span
-          className={
-            row.isActive
-              ? "text-sm font-medium text-success"
-              : "text-sm font-medium text-danger"
-          }
-        >
+        <StatusBadge tone={row.isActive ? "success" : "neutral"}>
           {row.isActive ? t("Actif") : t("Inactif")}
-        </span>
+        </StatusBadge>
       ),
     },
     {
@@ -340,7 +382,7 @@ export default function DeviceManagementPage() {
           <button
             type="button"
             onClick={() => handleEdit(row)}
-            className="text-gray-500 transition-colors hover:text-blue-600"
+            className="text-gray-500 transition-colors hover:text-primary"
             title={t("Modifier")}
             aria-label={`${t("Modifier")} ${row.deviceCode}`}
           >
@@ -375,29 +417,30 @@ export default function DeviceManagementPage() {
   ];
 
   return (
-    <div className="flex w-full flex-col gap-6 rounded-[16px] border border-gray-200 bg-white p-6 shadow-sm">
-      {/* Titre et bouton d'ajout */}
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <h2 className="text-xl font-bold text-gray-900">
-          {t("Gestion des appareils")}
-        </h2>
+    <div className="flex w-full flex-col gap-6 rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <PageHeader
+        title="Gestion des appareils"
+        description="Associez les appareils de ronde aux agents responsables."
+        actions={
+          <Button
+            type="button"
+            variant="primary"
+            onClick={handleOpenCreate}
+            disabled={loading}
+            className="gap-2 text-sm"
+          >
+            <span className="text-lg leading-none" aria-hidden="true">+</span>
+            {t("Nouvel appareil")}
+          </Button>
+        }
+      />
 
-        <Button
-          type="button"
-          variant="primary"
-          onClick={handleOpenCreate}
-          className="gap-2 text-sm"
-        >
-          <span className="text-lg leading-none">+</span>
-          {t("Nouvel appareil")}
-        </Button>
-      </div>
-
-      {/* Recherche */}
-      <div className="w-full sm:w-[320px]">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="w-full sm:max-w-sm">
         <Input
           variant="search"
           placeholder={t("Rechercher un appareil...")}
+          aria-label={t("Rechercher un appareil...")}
           name="searchQuery"
           value={searchQuery}
           onChange={(valueOrEvent) => {
@@ -409,11 +452,10 @@ export default function DeviceManagementPage() {
             setSearchQuery(value);
           }}
         />
-      </div>
-
-      {/* Compteur */}
-      <div className="text-sm font-semibold text-gray-800">
-        {t("Résultats")} ({formattedCount})
+        </div>
+        <p className="text-sm font-medium text-text-secondary" aria-live="polite">
+          {t("Résultats")} ({formattedCount})
+        </p>
       </div>
 
       {/* Tableau */}
@@ -468,7 +510,9 @@ export default function DeviceManagementPage() {
         <div className="flex flex-col gap-3">
           <p className="font-sans text-sm text-text-secondary">
             {t(
-              "Enregistrez un appareil et associez-le à un agent responsable des rondes de sécurité.",
+              editingDevice
+                ? "Modifiez l'appareil ou désassociez-le de son agent."
+                : "Enregistrez un appareil et associez-le à un agent responsable des rondes de sécurité.",
             )}
           </p>
 
@@ -476,9 +520,14 @@ export default function DeviceManagementPage() {
             variant="default"
             label={t("Code de l'appareil")}
             name="deviceCode"
-            placeholder={t("Ex. : PN-001")}
+            placeholder={t("Ex. : PN-000001")}
             value={formData.deviceCode}
             onChange={handleChangeFor("deviceCode")}
+            hint={
+              !editingDevice
+                ? "Le code est généré automatiquement et peut être modifié."
+                : undefined
+            }
             required
           />
 
@@ -494,11 +543,29 @@ export default function DeviceManagementPage() {
                 setAgentSuggestionsOpen(true);
               }}
               onFocus={() => setAgentSuggestionsOpen(true)}
-              required
+              required={!editingDevice}
             />
 
             {agentSuggestionsOpen && (
               <div className="absolute z-50 w-full mt-1 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg max-h-56">
+                {editingDevice && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData((previous) => ({
+                        ...previous,
+                        nameAgent: "",
+                      }));
+                      setAgentSuggestionsOpen(false);
+                      setFormError("");
+                    }}
+                    className="flex items-center w-full gap-3 px-4 py-3 text-left border-b border-gray-100 hover:bg-gray-50"
+                  >
+                    <span className="text-sm font-medium text-gray-800">
+                      {t("Aucun agent")}
+                    </span>
+                  </button>
+                )}
                 {filteredAgents.length > 0 ? (
                   filteredAgents.map((agent) => (
                     <button

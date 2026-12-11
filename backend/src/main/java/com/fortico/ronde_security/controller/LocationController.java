@@ -56,19 +56,19 @@ public class LocationController {
         return locationService.changeStatus(id, isActive);
     }
 
-    @PatchMapping("/{id}/agent")
-    public LocationResponse assignAgent(
+    @PatchMapping("/{id}/device")
+    public LocationResponse assignDevice(
             @PathVariable @Positive Long id,
-            @RequestParam @Positive Long agentId) {
+            @RequestParam @Positive Long deviceId) {
 
-        return locationService.assignAgent(id, agentId);
+        return locationService.assignDevice(id, deviceId);
     }
 
-    @GetMapping("/by-agent/{agentId}")
-    public List<LocationResponse> findByAgent(
-            @PathVariable @Positive Long agentId) {
+    @GetMapping("/by-device/{deviceId}")
+    public List<LocationResponse> findByDevice(
+            @PathVariable @Positive Long deviceId) {
 
-        return locationService.findByAgent(agentId);
+        return locationService.findByDevice(deviceId);
     }
 
     @DeleteMapping("/{id}")

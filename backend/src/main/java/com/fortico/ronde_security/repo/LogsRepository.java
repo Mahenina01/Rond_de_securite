@@ -44,6 +44,12 @@ public interface LogsRepository extends JpaRepository<Logs, Long>, JpaSpecificat
       Instant from,
       Instant to);
 
+  long countByLocationId_IdAndStatusAndTimestampGreaterThanEqualAndTimestampLessThan(
+      Long locationId,
+      LogStatus status,
+      Instant from,
+      Instant to);
+
   // Filtrer par statut
   List<Logs> findByStatus(LogStatus status);
 
@@ -57,7 +63,7 @@ public interface LogsRepository extends JpaRepository<Logs, Long>, JpaSpecificat
 
   void deleteByDevice_Agent_Id(Long agentId);
 
-  void deleteByLocationId_Agent_Id(Long agentId);
+  void deleteByLocationId_Device_Agent_Id(Long agentId);
 
   boolean existsByDevice_Id(Long deviceId);
 

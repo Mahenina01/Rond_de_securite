@@ -5,6 +5,81 @@ const LANGUAGE_STORAGE_KEY = "rond-security-language";
 
 const englishTranslations = {
   "Tableau de bord": "Dashboard",
+  "Synthèse des alertes": "Alert summary",
+  "Répartition des alertes": "Alert breakdown",
+  "Statistiques actualisées automatiquement.": "Statistics refresh automatically.",
+  "Impossible de charger la synthèse des alertes.":
+    "Unable to load the alert summary.",
+  "Le serveur n'a pas renvoyé une synthèse valide des alertes.":
+    "The server returned an invalid alert summary.",
+  "Chargement...": "Loading...",
+  "Autres statuts": "Other statuses",
+  "Aucune alerte": "No alerts",
+  "Légende des statuts d'alerte": "Alert status legend",
+  "Pointage manquant": "Missing check-in",
+  "Anomalie détectée": "Anomaly detected",
+  "Manquants / attendus (depuis création)": "Missing / expected (since creation)",
+  "Pointages / période": "Check-ins / period",
+  heure: "hour",
+  heures: "hours",
+  jour: "day",
+  jours: "days",
+  minutes: "minutes",
+  "Le serveur n'a pas renvoyé une liste valide de règles de pointage.":
+    "The server returned an invalid check-in rules list.",
+  "Impossible de charger les règles de pointage.":
+    "Unable to load check-in rules.",
+  "Vue d'ensemble de l'activité et des alertes de sécurité.":
+    "Overview of activity and security alerts.",
+  "Aujourd'hui": "Today",
+  "7 derniers jours": "Last 7 days",
+  Passages: "Check-ins",
+  "Chargement des statistiques hebdomadaires":
+    "Loading weekly statistics",
+  "Aucune statistique disponible pour cette période.":
+    "No statistics are available for this period.",
+  "Le serveur n'a pas renvoyé les statistiques hebdomadaires.":
+    "The server returned invalid weekly statistics.",
+  "Accéder aux rapports": "View reports",
+  "Total des départements": "Total departments",
+  "Actifs et inactifs": "Active and inactive",
+  "Le serveur n'a pas renvoyé un total de départements valide.":
+    "The server returned an invalid department total.",
+  "Impossible de charger le nombre total de départements.":
+    "Unable to load the total number of departments.",
+  "Consultez les profils, les coordonnées et le statut des agents.":
+    "Review agent profiles, contact details, and status.",
+  "Rechercher un agent": "Search agents",
+  "Recherchez et gérez les emplacements de ronde existants.":
+    "Search and manage existing patrol checkpoints.",
+  "Rechercher un point de contrôle": "Search checkpoints",
+  "Regroupez les points de contrôle et gérez leur affectation.":
+    "Group checkpoints into departments and manage their assignments.",
+  "Suivez les anomalies de pointage et leur état de traitement.":
+    "Monitor check-in anomalies and their processing status.",
+  "Associez les appareils de ronde aux agents responsables.":
+    "Assign patrol devices to the agents responsible for them.",
+  "Gérez votre profil, vos préférences d'affichage et la langue.":
+    "Manage your profile, display preferences, and language.",
+  "Les nouvelles alertes sont actualisées automatiquement.":
+    "New alerts refresh automatically.",
+  "Votre compte est protégé par l'authentification de l'application.":
+    "Your account is protected by the application's authentication.",
+  "La récupération du mot de passe par e-mail n'est pas disponible pour le moment. Contactez un administrateur pour réinitialiser votre accès.":
+    "Password recovery by email is not currently available. Contact an administrator to reset your access.",
+  "La vérification par code n'est pas disponible pour le moment. Retournez à la connexion et contactez un administrateur pour récupérer votre accès.":
+    "Code verification is not currently available. Return to sign-in and contact an administrator to recover your access.",
+  "La réinitialisation autonome n'est pas encore prise en charge. Contactez un administrateur pour modifier votre mot de passe.":
+    "Self-service password reset is not yet supported. Contact an administrator to change your password.",
+  "Retour à la connexion": "Back to sign-in",
+  "VÉRIFICATION PAR E-MAIL": "EMAIL VERIFICATION",
+  "RÉINITIALISATION DU MOT DE PASSE": "PASSWORD RESET",
+  "Lignes par page": "Rows per page",
+  Précédent: "Previous",
+  sur: "of",
+  Page: "Page",
+  Suivant: "Next",
+  "Tableau de données": "Data table",
   "Gestion des agents": "Agent management",
   "Gestion des Agents": "Agent management",
   Agents: "Agents",
@@ -12,6 +87,108 @@ const englishTranslations = {
   "Gestion des appareils": "Device management",
   "Points de contrôle": "Checkpoints",
   "Point de contrôle": "Checkpoint",
+  Départements: "Departments",
+  "Gestion des départements": "Department management",
+  "Détail du département": "Department details",
+  "Gestion des alertes": "Alert management",
+  "Tableau de bord des alertes": "Alert dashboard",
+  "Règles de pointage": "Check-in rules",
+  "Définissez la fréquence attendue pour chaque point de contrôle.":
+    "Set the expected check-in frequency for each checkpoint.",
+  "Créer une règle": "Create rule",
+  "Modifier la règle": "Edit rule",
+  "Règle de pointage créée.": "Check-in rule created.",
+  "Règle de pointage modifiée.": "Check-in rule updated.",
+  "Règle supprimée.": "Rule deleted.",
+  "Vérifiez les paramètres de la règle de pointage.":
+    "Check the check-in rule settings.",
+  "Impossible de modifier la règle de pointage.":
+    "Unable to update the check-in rule.",
+  "Impossible d'enregistrer la règle.": "Unable to save the rule.",
+  "Impossible de supprimer la règle.": "Unable to delete the rule.",
+  "Rechercher une règle...": "Search rules...",
+  "Rechercher une alerte...": "Search alerts...",
+  "Sélectionner un emplacement": "Select a location",
+  "Pointages requis": "Required check-ins",
+  "Période (minutes)": "Period (minutes)",
+  "Période": "Period",
+  "Mode de contrôle": "Monitoring mode",
+  "Tolérance (minutes)": "Grace period (minutes)",
+  "Règle active": "Rule active",
+  "Créer une règle de pointage": "Create check-in rule",
+  "GLOBAL — total sur la période": "GLOBAL — total over the period",
+  "DISTRIBUTED — un pointage par créneau":
+    "DISTRIBUTED — one check-in per time slot",
+  "En attente": "Pending",
+  "Prise en compte": "Acknowledged",
+  "Prises en compte": "Acknowledged",
+  "Résolue": "Resolved",
+  "Résolues": "Resolved",
+  Annulée: "Cancelled",
+  Annulées: "Cancelled",
+  "Total des alertes": "Total alerts",
+  "Voir les alertes": "View alerts",
+  "Mise à jour automatique": "Updated automatically",
+  "Le serveur n'a pas renvoyé un total d'alertes valide.":
+    "The server returned an invalid alert total.",
+  "Impossible de charger le total des alertes.":
+    "Unable to load the total alert count.",
+  "Emplacements avec des anomalies": "Locations with anomalies",
+  "Le serveur n'a pas renvoyé la liste des emplacements en anomalie.":
+    "The server did not return the list of locations with anomalies.",
+  "Impossible de charger les emplacements en anomalie.":
+    "Unable to load locations with anomalies.",
+  "Dernières alertes générées": "Latest alerts",
+  "Aucun emplacement en anomalie.": "No locations have anomalies.",
+  "Aucune alerte ne correspond à ces critères.":
+    "No alerts match these criteria.",
+  "Filtrer par département": "Filter by department",
+  "Tous les départements": "All departments",
+  "Sans département": "No department",
+  "Département inconnu": "Unknown department",
+  Sélection: "Selection",
+  "Supprimer la sélection": "Delete selected",
+  Désélectionner: "Clear selection",
+  "Résoudre définitivement": "Resolve permanently",
+  "La sélection contient des alertes déjà résolues ou annulées.":
+    "The selection contains alerts that are already resolved or cancelled.",
+  "Sélectionner toutes les alertes affichées": "Select all displayed alerts",
+  "Sélectionner l'alerte": "Select alert",
+  "Confirmer la résolution définitive": "Confirm permanent resolution",
+  "alerte sera annulée.": "alert will be cancelled.",
+  "alertes seront annulées.": "alerts will be cancelled.",
+  "alerte sera résolue définitivement.":
+    "alert will be resolved permanently.",
+  "alertes seront résolues définitivement.":
+    "alerts will be resolved permanently.",
+  "Elles resteront visibles dans l'historique avec le statut annulé.":
+    "They will remain visible in the history with cancelled status.",
+  "Alertes annulées.": "Alerts cancelled.",
+  "Alertes résolues définitivement.": "Alerts resolved permanently.",
+  "alerte n'a pas pu être traitée.": "alert could not be processed.",
+  "alertes n'ont pas pu être traitées.": "alerts could not be processed.",
+  "Une erreur est survenue.": "An error occurred.",
+  "Alerte prise en compte.": "Alert acknowledged.",
+  "Alerte résolue.": "Alert resolved.",
+  "Détail de l'alerte": "Alert details",
+  "Pointages attendus": "Expected check-ins",
+  "Pointages réalisés": "Completed check-ins",
+  "Pointages manquants": "Missing check-ins",
+  "Générée le": "Generated at",
+  "Commentaire de résolution": "Resolution comment",
+  "Un commentaire est obligatoire pour résoudre l'alerte.":
+    "A comment is required to resolve the alert.",
+  "Résoudre l'alerte": "Resolve alert",
+  "Prendre en compte": "Acknowledge",
+  "Aucun historique disponible.": "No history available.",
+  "Historique": "History",
+  "Filtrer par statut": "Filter by status",
+  Toutes: "All",
+  "Aucune règle de pointage enregistrée.": "No check-in rules configured.",
+  "La période doit permettre au moins une seconde par créneau distribué.":
+    "The period must allow at least one second per distributed slot.",
+  "Une règle de pointage existe déjà pour cet emplacement.":
+    "A check-in rule already exists for this location.",
   "Rapports d'audit": "Audit reports",
   "Rapport d'audit": "Audit report",
   Paramètres: "Settings",
@@ -49,8 +226,6 @@ const englishTranslations = {
   Désactivées: "Off",
   Sécurité: "Security",
   "2FA activé": "2FA enabled",
-  Logo: "Logo",
-  "Cliquer pour modifier": "Click to change",
   "À propos": "About",
   "Cette application web est conçue pour administrer et superviser les rondes de sécurité. Elle centralise les journaux d’activité (logs), assure le suivi des scans RFID aux points de contrôle et permet de consulter l’historique des passages. Elle facilite la détection des scans manquants, le suivi des agents et la traçabilité des opérations afin d’assurer une gestion fiable et efficace des rondes de surveillance.":
     "This web application is designed to manage and supervise security patrols. It centralizes activity logs, tracks RFID scans at checkpoints, and provides access to patrol history. It helps detect missed scans, track agents, and ensure traceability for reliable and efficient patrol management.",
@@ -77,6 +252,82 @@ const englishTranslations = {
   Validé: "Validated",
   "Non validé": "Not validated",
   "Aucun résultat trouvé.": "No results found.",
+  Lieu: "Location",
+  Description: "Description",
+  "Nombre de points de contrôle": "Number of checkpoints",
+  "Points de contrôle associés": "Associated checkpoints",
+  "Points de contrôle sélectionnés": "Selected checkpoints",
+  "Ajouter des points de contrôle": "Add checkpoints",
+  "Nouveau département": "New department",
+  "Créer un département": "Create a department",
+  "Modifier un département": "Edit a department",
+  "Consulter": "View",
+  "Rechercher un département...": "Search departments...",
+  "Sélectionner des points de contrôle": "Select checkpoints",
+  "Sélectionnez les points de contrôle à associer.":
+    "Select checkpoints to associate.",
+  "Les points sélectionnés seront déplacés de leur département actuel.":
+    "Selected checkpoints will be moved from their current department.",
+  "Aucun point de contrôle disponible.": "No checkpoints available.",
+  "Aucun point de contrôle associé.": "No checkpoints associated.",
+  "Aucun département enregistré.": "No departments found.",
+  "Aucun département ne correspond à votre recherche.":
+    "No department matches your search.",
+  "Chargement des départements...": "Loading departments...",
+  "Chargement des détails...": "Loading details...",
+  "Le serveur n'a pas renvoyé une liste valide.":
+    "The server did not return a valid list.",
+  "Erreur de chargement des départements :":
+    "Error loading departments:",
+  "Erreur de chargement du département :":
+    "Error loading department:",
+  "Département introuvable.": "Department not found.",
+  "Le serveur n'a pas renvoyé une liste valide de départements.":
+    "The server did not return a valid department list.",
+  "Impossible de charger les départements.":
+    "Unable to load departments.",
+  "Impossible de charger ce département.":
+    "Unable to load this department.",
+  "Le nom et le lieu sont obligatoires.":
+    "Name and location are required.",
+  "Enregistrement du département...": "Saving department...",
+  "Département créé avec succès.": "Department created successfully.",
+  "Département modifié avec succès.": "Department updated successfully.",
+  "Impossible d'enregistrer ce département.":
+    "Unable to save this department.",
+  "Erreur d'enregistrement du département :":
+    "Error saving department:",
+  "Supprimer le département": "Delete department",
+  "Voulez-vous supprimer ce département ? Les points de contrôle seront conservés et détachés.":
+    "Delete this department? Its checkpoints will be kept and unassigned.",
+  "Département supprimé avec succès.": "Department deleted successfully.",
+  "Impossible de supprimer ce département.":
+    "Unable to delete this department.",
+  "Erreur de suppression du département :":
+    "Error deleting department:",
+  "Activer le département": "Activate department",
+  "Désactiver le département": "Deactivate department",
+  "Statut du département mis à jour.": "Department status updated.",
+  "Impossible de modifier le statut du département.":
+    "Unable to update department status.",
+  "Erreur de modification du statut du département :":
+    "Error updating department status:",
+  "Ajouter les points sélectionnés": "Add selected checkpoints",
+  "Ajout des points...": "Adding checkpoints...",
+  "Points de contrôle ajoutés avec succès.": "Checkpoints added successfully.",
+  "Impossible d'ajouter les points de contrôle.":
+    "Unable to add checkpoints.",
+  "Erreur d'ajout des points de contrôle :":
+    "Error adding checkpoints:",
+  "Retirer du département": "Remove from department",
+  "Point de contrôle retiré du département.":
+    "Checkpoint removed from department.",
+  "Impossible de retirer ce point de contrôle.":
+    "Unable to remove this checkpoint.",
+  "Erreur de retrait du point de contrôle :":
+    "Error removing checkpoint:",
+  "Retour aux départements": "Back to departments",
+  "Points de contrôle trouvés": "Checkpoints found",
   "vs hier": "vs yesterday",
   Valeur: "Value",
   "Impossible de charger les statistiques du tableau de bord.":
@@ -112,7 +363,6 @@ const englishTranslations = {
   Téléphone: "Phone",
   "Téléphone (facultatif)": "Phone (optional)",
   "Ex. : 0341234567": "E.g. 5551234567",
-  "Confirmer la suppression": "Confirm deletion",
   "Suppression...": "Deleting...",
   Supprimer: "Delete",
   "Le matricule et le nom complet sont obligatoires.":
@@ -146,9 +396,20 @@ const englishTranslations = {
     "Register a device and assign it to an agent responsible for security patrols.",
   "Code de l'appareil": "Device code",
   "Ex. : PN-001": "E.g. PN-001",
+  "Ex. : PN-000001": "E.g. PN-000001",
+  "Le code est généré automatiquement et peut être modifié.":
+    "The code is generated automatically and can be changed.",
+  "Impossible de générer un code sans charger les appareils.":
+    "Unable to generate a code without loading the devices.",
+  "Tous les codes appareil PN à six chiffres sont utilisés.":
+    "All six-digit PN device codes are in use.",
   "Nom de l'agent": "Agent name",
   "Rechercher par nom ou matricule...": "Search by name or agent ID...",
   "Aucun agent trouvé.": "No agents found.",
+  "Aucun agent": "No agent",
+  "Le code de l'appareil est obligatoire.": "The device code is required.",
+  "Modifiez l'appareil ou désassociez-le de son agent.":
+    "Edit the device or unassign it from its agent.",
   "Le code de l'appareil et le nom de l'agent sont obligatoires.":
     "The device code and agent name are required.",
   "Ce code appareil existe déjà.": "This device code already exists.",
@@ -172,6 +433,17 @@ const englishTranslations = {
   "Aucun point de contrôle enregistré.": "No checkpoints registered.",
   "Code du point": "Checkpoint code",
   "Nom du point de contrôle": "Checkpoint name",
+  "Appareil associé": "Associated device",
+  "Sélectionner un appareil": "Select a device",
+  "Aucun appareil disponible": "No devices available",
+  "Aucun appareil inactif disponible": "No inactive devices available",
+  "Aucun appareil inactif disponible pour ce point de contrôle.":
+    "No inactive device is available for this checkpoint.",
+  "Créez d'abord un appareil avant d'ajouter un point de contrôle.":
+    "Create a device before adding a checkpoint.",
+  "Le serveur n'a pas renvoyé une liste valide d'appareils.":
+    "The server did not return a valid device list.",
+  "Erreur de chargement des appareils :": "Error loading devices:",
   "Agent responsable": "Assigned agent",
   "Non attribué": "Unassigned",
   "Modifier un point de contrôle": "Edit checkpoint",
@@ -184,17 +456,15 @@ const englishTranslations = {
     "Scan this QR code to read the checkpoint data.",
   "QR code du point de contrôle": "Checkpoint QR code",
   Créer: "Create",
-  "Enregistrez un point de contrôle et associez-le à un agent responsable des rondes de sécurité.":
-    "Register a checkpoint and assign it to an agent responsible for security patrols.",
+  "Enregistrez un point de contrôle et associez-le à un appareil et à un département.":
+    "Register a checkpoint and assign it to a device and department.",
   "Code du point de contrôle": "Checkpoint code",
   "Ex. : CP-011": "E.g. CP-011",
   "Ex. : Parking": "E.g. Parking lot",
-  "Nom de l'agent responsable": "Assigned agent name",
-  "Rechercher par nom ou code agent...": "Search by name or agent ID...",
-  "Code agent : ": "Agent ID: ",
-  "Aucun agent correspondant.": "No matching agents.",
-  "Le code, le nom du point et le nom de l'agent sont obligatoires.":
-    "The checkpoint code, name, and assigned agent are required.",
+  "Le code, le nom, l'appareil et le département sont obligatoires.":
+    "The code, name, device, and department are required.",
+  "Un point de contrôle portant ce nom existe déjà dans ce département.":
+    "A checkpoint with this name already exists in this department.",
   "Ce code de point de contrôle existe déjà.":
     "This checkpoint code already exists.",
   "Point de contrôle modifié avec succès.":
@@ -344,10 +614,6 @@ const englishTranslations = {
     "Please select a PNG or SVG file.",
   "Le fichier ne doit pas dépasser 5 Mo.": "The file must not exceed 5 MB.",
   "Ouvrir les paramètres de sécurité": "Open security settings",
-  "Logo sélectionné": "Selected logo",
-  "Logo actuel": "Current logo",
-  "Veuillez sélectionner une image JPEG, PNG ou WebP.":
-    "Please select a JPEG, PNG, or WebP image.",
   "Impossible de charger la photo de profil.":
     "Unable to load the profile photo.",
   "Photo de profil mise à jour avec succès.":
@@ -356,11 +622,6 @@ const englishTranslations = {
     "Unable to save the profile photo.",
   "Enregistrement de la photo...": "Saving photo...",
   "Enregistrer la photo": "Save photo",
-  "Logo mis à jour avec succès.": "Logo updated successfully.",
-  "Impossible d’enregistrer le logo.": "Unable to save the logo.",
-  "Impossible de charger le logo.": "Unable to load the logo.",
-  "Enregistrement du logo...": "Saving logo...",
-  "Enregistrer le logo": "Save logo",
   "Revenir à la page d'accueil": "Return to home page",
   "Choisir la langue": "Choose a language",
   Fermer: "Close",
@@ -383,7 +644,6 @@ const englishTranslations = {
   "Ronde de sécurité mobile": "Mobile security patrol",
   "Erreur lors de la déconnexion :": "Sign-out error:",
   "Erreur de chargement des agents :": "Error loading agents:",
-  "Erreur de chargement des appareils :": "Error loading devices:",
   "Erreur de chargement des points de contrôle :":
     "Error loading checkpoints:",
   "Erreur de chargement des logs :": "Error loading logs:",
@@ -404,8 +664,6 @@ const englishTranslations = {
     "The received agent list is invalid.",
   "Le serveur n'a pas renvoyé une liste valide d'agents.":
     "The server did not return a valid agent list.",
-  "Le serveur n'a pas renvoyé une liste valide d'appareils.":
-    "The server did not return a valid device list.",
   "Le serveur n'a pas renvoyé une liste valide de points de contrôle.":
     "The server did not return a valid checkpoint list.",
   "Le serveur n'a pas renvoyé une liste valide de logs.":

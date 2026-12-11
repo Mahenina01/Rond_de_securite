@@ -19,8 +19,8 @@ const locationsService = {
     return response.data;
   },
 
-  getByAgentId: async (agentId) => {
-    const response = await api.get(endpoints.locations.agentId(agentId));
+  getByDeviceId: async (deviceId) => {
+    const response = await api.get(endpoints.locations.deviceId(deviceId));
     return response.data;
   },
 

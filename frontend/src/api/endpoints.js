@@ -25,21 +25,26 @@ const endpoints = {
 
   alerts: {
     list: "/alerts",
+    summary: "/alerts/summary",
     detail: (id) => `/alerts/${id}`,
+    history: (id) => `/alerts/${id}/history`,
     acknowledge: (id) => `/alerts/${id}/acknowledge`,
     resolve: (id) => `/alerts/${id}/resolve`,
     delete: (id) => `/alerts/${id}`,
   },
 
+  pointageRules: {
+    list: "/pointage-rules",
+    detail: (id) => `/pointage-rules/${id}`,
+    create: "/pointage-rules",
+    update: (id) => `/pointage-rules/${id}`,
+    updateStatus: (id) => `/pointage-rules/${id}/status`,
+    delete: (id) => `/pointage-rules/${id}`,
+  },
+
   dashboard: {
     stats: "/dashboard/stats",
     weeklyPassages: "/dashboard/weekly-passages",
-  },
-
-  logo: {
-    current: "/logo",
-    create: "/logo",
-    update: "/logo",
   },
 
   notifications: {
@@ -53,11 +58,23 @@ const endpoints = {
     list: "/locations",
     search: "/locations",
     detail: (id) => `/locations/${id}`,
-    agentId: (agentId) => `/locations/by-agent/${agentId}`,
+    deviceId: (deviceId) => `/locations/by-device/${deviceId}`,
     create: "/locations",
     update: (id) => `/locations/${id}`,
     updateStatus: (id) => `/locations/${id}/status`,
     delete: (id) => `/locations/${id}`,
+  },
+
+  departements: {
+    list: "/departements",
+    detail: (id) => `/departements/${id}`,
+    create: "/departements",
+    update: (id) => `/departements/${id}`,
+    updateStatus: (id) => `/departements/${id}/status`,
+    delete: (id) => `/departements/${id}`,
+    addLocations: (id) => `/departements/${id}/locations`,
+    removeLocation: (id, locationId) =>
+      `/departements/${id}/locations/${locationId}`,
   },
 
   devices: {

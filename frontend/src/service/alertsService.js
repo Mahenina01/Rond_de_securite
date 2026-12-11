@@ -7,8 +7,18 @@ const alertsService = {
     return response.data;
   },
 
+  getSummary: async () => {
+    const response = await api.get(endpoints.alerts.summary);
+    return response.data;
+  },
+
   getById: async (id) => {
     const response = await api.get(endpoints.alerts.detail(id));
+    return response.data;
+  },
+
+  getHistory: async (id) => {
+    const response = await api.get(endpoints.alerts.history(id));
     return response.data;
   },
 
@@ -17,8 +27,8 @@ const alertsService = {
     return response.data;
   },
 
-  resolve: async (id) => {
-    const response = await api.patch(endpoints.alerts.resolve(id));
+  resolve: async (id, comment) => {
+    const response = await api.patch(endpoints.alerts.resolve(id), { comment });
     return response.data;
   },
 

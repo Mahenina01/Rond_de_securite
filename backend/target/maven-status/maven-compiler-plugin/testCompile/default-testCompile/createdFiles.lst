@@ -1,1 +1,5 @@
+com/fortico/ronde_security/service/alerts/AlertsServiceImplTest.class
 com/fortico/ronde_security/RondeSecurityApplicationTests.class
+com/fortico/ronde_security/service/location/LocationServiceImplTest.class
+com/fortico/ronde_security/service/pointagerule/PointageMonitoringServiceTest.class
+com/fortico/ronde_security/service/departement/DepartementServiceImplTest.class

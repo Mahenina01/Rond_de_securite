@@ -12,7 +12,16 @@ public record AlertsResponse(
     Instant receivedAt,
     Instant timestamp,
     LocationDetails location,
-    AgentDetails agent) {
+    AgentDetails agent,
+    Long departmentId,
+    String departmentName,
+    Long pointageRuleId,
+    Integer expectedCount,
+    Integer actualCount,
+    Integer missingCount,
+    Instant periodStart,
+    Instant periodEnd,
+    String source) {
 
   public record LocationDetails(String name) {
   }
