@@ -23,7 +23,7 @@ const Card = ({
       <Link
         to="/alertes"
         aria-label={`${t(config.text)} : ${valueCount}. ${t("Voir les alertes")}`}
-        className="group relative isolate flex min-h-[176px] flex-col overflow-hidden rounded-[20px] bg-gradient-to-br from-primary-hover via-primary to-primary-light p-5 text-white shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        className="group relative isolate flex min-h-[176px] flex-col overflow-hidden rounded-[20px] bg-gradient-to-br from-secondary via-primary to-accent p-5 text-white shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-sans text-sm font-medium text-white/90">
@@ -64,7 +64,7 @@ const Card = ({
   }
 
   return (
-    <div className="flex gap-4 flex-col rounded-[20px] bg-surface p-5">
+    <div className="flex flex-col gap-4 rounded-[20px] border border-border/70 bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
       <div className="flex flex-row items-center justify-between gap-2">
         <h2 className="font-sans font-semibold text-text-primary">
           {t(config.text)}
@@ -78,10 +78,20 @@ const Card = ({
       </p>
 
       <p className="text-sm text-text-secondary">
-        <span className={hasEvolution && evolution < 0 ? "text-red-600" : "text-success"}>
-          {formattedEvolution}
-        </span>{" "}
-        {t("vs hier")}
+        {config.subtitle ? (
+          t(config.subtitle)
+        ) : (
+          <>
+            <span
+              className={
+                hasEvolution && evolution < 0 ? "text-red-600" : "text-success"
+              }
+            >
+              {formattedEvolution}
+            </span>{" "}
+            {t("vs hier")}
+          </>
+        )}
       </p>
     </div>
   );

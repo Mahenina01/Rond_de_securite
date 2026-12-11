@@ -63,7 +63,7 @@ public interface LogsRepository extends JpaRepository<Logs, Long>, JpaSpecificat
 
   void deleteByDevice_Agent_Id(Long agentId);
 
-  void deleteByLocationId_Agent_Id(Long agentId);
+  void deleteByLocationId_Device_Agent_Id(Long agentId);
 
   boolean existsByDevice_Id(Long deviceId);
 

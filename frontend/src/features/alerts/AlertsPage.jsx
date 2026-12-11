@@ -7,9 +7,10 @@ import {
   Tooltip,
 } from "recharts";
 import Button from "../../components/ui/Button";
+import Input from "../../components/ui/Input";
 import Modal from "../../components/ui/Modal";
-import PageHeader from "../../components/layout/PageHeader";
 import alertsService from "../../service/alertsService";
+import pointageRulesService from "../../service/pointageRulesService";
 import { connectAlertsWebSocket } from "../../service/alertsWebSocket";
 import tokenService from "../../service/tokenService";
 import useLanguage from "../../context/useLanguage";
@@ -27,9 +28,87 @@ const formatDateTime = (value) => {
   return Number.isNaN(date.getTime())
     ? "—"
     : new Intl.DateTimeFormat("fr-FR", {
-        dateStyle: "short",
-        timeStyle: "short",
-      }).format(date);
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(date);
+};
+
+const APP_TIMEZONE = "Indian/Antananarivo";
+
+const formatClock = (value) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? null
+    : new Intl.DateTimeFormat("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: APP_TIMEZONE,
+    }).format(date);
+};
+
+const formatRelative = (value) => {
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return "—";
+  const rtf = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
+  const diffMin = Math.round((time - Date.now()) / 60_000);
+  if (Math.abs(diffMin) < 60) return rtf.format(diffMin, "minute");
+  if (Math.abs(diffMin) < 1440) {
+    return rtf.format(Math.round(diffMin / 60), "hour");
+  }
+  return rtf.format(Math.round(diffMin / 1440), "day");
+};
+
+// Champs structurés d'abord, regex sur le message en secours
+const getAlertPeriodLabel = (alert) => {
+  let start = alert.periodStart;
+  let end = alert.periodEnd;
+  if (!start || !end) {
+    const match = String(alert.message ?? "").match(
+      /(\d{4}-\d{2}-\d{2}T[\d:.]+Z)\s+et\s+(\d{4}-\d{2}-\d{2}T[\d:.]+Z)/,
+    );
+    start = match?.[1];
+    end = match?.[2];
+  }
+  const from = start ? formatClock(start) : null;
+  const to = end ? formatClock(end) : null;
+  return from && to ? `${from} – ${to}` : null;
+};
+
+const expectedPointagesSinceCreation = (rule, now = Date.now()) => {
+  const start = Date.parse(rule.createdAt);
+  const requiredCount = Number(rule.requiredCount);
+  const periodMinutes = Number(rule.periodMinutes);
+  const toleranceMinutes = Number(rule.toleranceMinutes ?? 0);
+
+  if (
+    !Number.isFinite(start) ||
+    !Number.isInteger(requiredCount) ||
+    requiredCount < 1 ||
+    !Number.isInteger(periodMinutes) ||
+    periodMinutes < 1 ||
+    !Number.isFinite(toleranceMinutes) ||
+    toleranceMinutes < 0
+  ) {
+    return null;
+  }
+
+  const periodMs = periodMinutes * 60_000;
+  const elapsedMs = Math.max(
+    0,
+    now - start - toleranceMinutes * 60_000,
+  );
+  const completedPeriods = Math.floor(elapsedMs / periodMs);
+  let expectedCount = completedPeriods * requiredCount;
+
+  if (rule.mode === "DISTRIBUTED") {
+    const remainingMs = elapsedMs % periodMs;
+    for (let slot = 0; slot < requiredCount; slot += 1) {
+      const slotEndMs = Math.floor(((slot + 1) * periodMs) / requiredCount);
+      if (slotEndMs <= remainingMs) expectedCount += 1;
+    }
+  }
+
+  return expectedCount;
 };
 
 const statusLabel = (status) => {
@@ -44,14 +123,14 @@ const statusClass = (status) => {
   if (status === "OPEN" || status === "PENDING") {
     return "bg-amber-100 text-amber-800";
   }
-  if (status === "ACKNOWLEDGED") return "bg-blue-100 text-blue-800";
+  if (status === "ACKNOWLEDGED") return "bg-accent/15 text-secondary";
   if (status === "RESOLVED") return "bg-emerald-100 text-emerald-800";
   return "bg-gray-100 text-gray-700";
 };
 
 const alertStatusColors = {
   pending: "#f59e0b",
-  acknowledged: "#3b82f6",
+  acknowledged: "#0C9F8C",
   resolved: "#10b981",
   other: "#94a3b8",
 };
@@ -60,11 +139,19 @@ const AlertsPage = () => {
   const { language, t } = useLanguage();
   const [alerts, setAlerts] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [pointageRules, setPointageRules] = useState([]);
+  const [rulesLoading, setRulesLoading] = useState(true);
+  const [rulesError, setRulesError] = useState("");
   const [selectedAlert, setSelectedAlert] = useState(null);
   const [history, setHistory] = useState([]);
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [departmentFilter, setDepartmentFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [resolveComment, setResolveComment] = useState("");
+  const [selectedAlertIds, setSelectedAlertIds] = useState(() => new Set());
+  const [bulkAction, setBulkAction] = useState(null);
+  const [bulkComment, setBulkComment] = useState("");
+  const [bulkActionLoading, setBulkActionLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
@@ -95,13 +182,44 @@ const AlertsPage = () => {
     }
   }, [t]);
 
+  const loadPointageRules = useCallback(async () => {
+    setRulesLoading(true);
+    try {
+      const rulesResponse = await pointageRulesService.getAll();
+      if (!Array.isArray(rulesResponse)) {
+        throw new Error(
+          t("Le serveur n'a pas renvoyé une liste valide de règles de pointage."),
+        );
+      }
+      setPointageRules(rulesResponse);
+      setRulesError("");
+    } catch (requestError) {
+      console.error("Erreur de chargement des règles de pointage :", requestError);
+      setPointageRules([]);
+      setRulesError(
+        getErrorMessage(
+          requestError,
+          t("Impossible de charger les règles de pointage."),
+        ),
+      );
+    } finally {
+      setRulesLoading(false);
+    }
+  }, [t]);
+
   useEffect(() => {
     let active = true;
-    const refresh = () => {
+    const refreshAlerts = () => {
       if (active) void loadData();
     };
+    const refresh = () => {
+      if (active) {
+        refreshAlerts();
+        void loadPointageRules();
+      }
+    };
     const disconnect = connectAlertsWebSocket({
-      onAlertEvent: refresh,
+      onAlertEvent: refreshAlerts,
       onAuthError: () => {
         tokenService.removeToken();
         window.location.replace("/signin");
@@ -111,7 +229,7 @@ const AlertsPage = () => {
       },
     });
     void Promise.resolve().then(() => {
-      if (active) void loadData();
+      if (active) refresh();
     });
     const intervalId = window.setInterval(refresh, 60_000);
 
@@ -120,7 +238,7 @@ const AlertsPage = () => {
       window.clearInterval(intervalId);
       disconnect();
     };
-  }, [loadData]);
+  }, [loadData, loadPointageRules]);
 
   const filteredAlerts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -138,9 +256,66 @@ const AlertsPage = () => {
           alert.departmentName,
           alert.agent?.name,
         ].some((value) => String(value ?? "").toLowerCase().includes(query));
-      return matchesStatus && matchesSearch;
+      const matchesDepartment =
+        departmentFilter === "ALL" ||
+        (departmentFilter === "NONE"
+          ? alert.departmentId == null
+          : String(alert.departmentId) === departmentFilter);
+      return matchesStatus && matchesSearch && matchesDepartment;
     });
-  }, [alerts, search, statusFilter]);
+  }, [alerts, departmentFilter, search, statusFilter]);
+
+  const departmentOptions = useMemo(() => {
+    const departments = new Map();
+    alerts.forEach((alert) => {
+      if (alert.departmentId == null) return;
+      departments.set(String(alert.departmentId), {
+        id: String(alert.departmentId),
+        name: alert.departmentName?.trim() || t("Département inconnu"),
+      });
+    });
+    return [...departments.values()].sort((first, second) =>
+      first.name.localeCompare(second.name, language === "en" ? "en" : "fr"),
+    );
+  }, [alerts, language, t]);
+
+  const selectedAlerts = alerts.filter((alert) =>
+    selectedAlertIds.has(String(alert.id)),
+  );
+  const allVisibleAlertsSelected =
+    filteredAlerts.length > 0 &&
+    filteredAlerts.every((alert) => selectedAlertIds.has(String(alert.id)));
+  const someVisibleAlertsSelected = filteredAlerts.some((alert) =>
+    selectedAlertIds.has(String(alert.id)),
+  );
+  const canResolveSelectedAlerts =
+    selectedAlerts.length > 0 &&
+    selectedAlerts.every(
+      (alert) =>
+        alert.status !== "CANCELLED" && alert.status !== "RESOLVED",
+    );
+
+  const toggleAlertSelection = (alertId) => {
+    const id = String(alertId);
+    setSelectedAlertIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleVisibleAlertSelection = (checked) => {
+    setSelectedAlertIds((current) => {
+      const next = new Set(current);
+      filteredAlerts.forEach((alert) => {
+        const id = String(alert.id);
+        if (checked) next.add(id);
+        else next.delete(id);
+      });
+      return next;
+    });
+  };
 
   const openDetails = async (alert) => {
     setSelectedAlert(alert);
@@ -199,6 +374,82 @@ const AlertsPage = () => {
     );
   };
 
+  const openBulkAction = (action) => {
+    setBulkComment("");
+    setBulkAction(action);
+  };
+
+  const closeBulkAction = () => {
+    if (bulkActionLoading) return;
+    setBulkAction(null);
+    setBulkComment("");
+  };
+
+  const confirmBulkAction = async () => {
+    if (!bulkAction || selectedAlerts.length === 0 || bulkActionLoading) return;
+    if (bulkAction === "resolve" && !bulkComment.trim()) {
+      toast.error(t("Un commentaire est obligatoire pour résoudre l'alerte."));
+      return;
+    }
+    if (bulkAction === "resolve" && !canResolveSelectedAlerts) {
+      toast.error(
+        t("La sélection contient des alertes déjà résolues ou annulées."),
+      );
+      return;
+    }
+
+    setBulkActionLoading(true);
+    try {
+      const results = await Promise.allSettled(
+        selectedAlerts.map((alert) =>
+          bulkAction === "delete"
+            ? alertsService.delete(alert.id)
+            : alertsService.resolve(alert.id, bulkComment.trim()),
+        ),
+      );
+      const succeededIds = new Set(
+        results.flatMap((result, index) =>
+          result.status === "fulfilled"
+            ? [String(selectedAlerts[index].id)]
+            : [],
+        ),
+      );
+      const failures = results.filter((result) => result.status === "rejected");
+
+      setSelectedAlertIds(
+        (current) =>
+          new Set([...current].filter((id) => !succeededIds.has(id))),
+      );
+      await loadData();
+
+      if (succeededIds.size > 0) {
+        toast.success(
+          bulkAction === "delete"
+            ? t("Alertes annulées.")
+            : t("Alertes résolues définitivement."),
+        );
+      }
+      if (failures.length > 0) {
+        const firstFailure = failures[0];
+        toast.error(
+          `${failures.length} ${t(
+            failures.length === 1
+              ? "alerte n'a pas pu être traitée."
+              : "alertes n'ont pas pu être traitées.",
+          )} ${getErrorMessage(
+            firstFailure.reason,
+            t("Une erreur est survenue."),
+          )}`,
+        );
+      }
+
+      setBulkAction(null);
+      setBulkComment("");
+    } finally {
+      setBulkActionLoading(false);
+    }
+  };
+
   const closeDetails = () => {
     if (actionLoading) return;
     setSelectedAlert(null);
@@ -243,12 +494,12 @@ const AlertsPage = () => {
     ...categoryCounts,
     ...(otherCount > 0
       ? [
-          {
-            label: "Autres statuts",
-            value: otherCount,
-            color: alertStatusColors.other,
-          },
-        ]
+        {
+          label: "Autres statuts",
+          value: otherCount,
+          color: alertStatusColors.other,
+        },
+      ]
       : []),
   ];
   const pieData = statusBreakdown.some((category) => category.value > 0)
@@ -258,31 +509,71 @@ const AlertsPage = () => {
     (total, category) => total + category.value,
     0,
   );
+  const cumulativeByRule = useMemo(() => {
+    const totals = new Map(
+      pointageRules.map((rule) => [
+        String(rule.id),
+        {
+          rule,
+          createdAt: Date.parse(rule.createdAt),
+          expected: expectedPointagesSinceCreation(rule),
+          missing: 0,
+        },
+      ]),
+    );
+
+    alerts.forEach((alert) => {
+      if (alert.pointageRuleId == null) return;
+      const total = totals.get(String(alert.pointageRuleId));
+      const periodStart = Date.parse(alert.periodStart ?? alert.receivedAt);
+      const missing = Number(alert.missingCount);
+      if (
+        !total ||
+        !Number.isFinite(periodStart) ||
+        periodStart < total.createdAt ||
+        !Number.isFinite(missing) ||
+        missing < 0
+      ) {
+        return;
+      }
+      total.missing += missing;
+    });
+
+    return totals;
+  }, [alerts, pointageRules]);
+
+  const cumulativeLabel = (alert) => {
+    if (rulesLoading) return t("Chargement...");
+    const total = cumulativeByRule.get(String(alert.pointageRuleId));
+    if (!total || total.expected === null) return "—";
+    return `${formatCount(total.missing)} / ${formatCount(total.expected)}`;
+  };
+
+  const formatRulePeriod = (periodMinutes) => {
+    const minutes = Number(periodMinutes);
+    if (!Number.isFinite(minutes) || minutes < 1) return "—";
+    if (minutes % 1440 === 0) {
+      const days = minutes / 1440;
+      return `${days} ${t(days === 1 ? "jour" : "jours")}`;
+    }
+    if (minutes % 60 === 0) {
+      const hours = minutes / 60;
+      return `${hours} ${t(hours === 1 ? "heure" : "heures")}`;
+    }
+    return `${minutes} ${t("minutes")}`;
+  };
+
+  const ruleFrequencyLabel = (alert) => {
+    if (rulesLoading) return t("Chargement...");
+    const rule = cumulativeByRule.get(String(alert.pointageRuleId))?.rule;
+    if (!rule) return "—";
+    return `${formatCount(rule.requiredCount)} / ${formatRulePeriod(rule.periodMinutes)}`;
+  };
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Tableau de bord des alertes"
-        description="Suivez les anomalies de pointage et leur état de traitement."
-      />
-      <section className="grid gap-5 rounded-xl border border-border bg-surface p-5 shadow-sm xl:grid-cols-[minmax(0,1.7fr)_minmax(19rem,1fr)]">
-        <div className="flex min-h-[220px] flex-col">
-          <h2 className="mb-4 text-lg font-semibold text-text-primary">
-            {t("Synthèse des alertes")}
-          </h2>
-          <article className="flex flex-1 flex-col justify-center rounded-lg border border-border bg-slate-50 p-5 dark:bg-slate-800">
-            <p className="text-sm font-medium text-text-secondary">
-              {t("Total des alertes")}
-            </p>
-            <p
-              className="mt-2 text-4xl font-semibold tracking-tight text-text-primary"
-              aria-live="polite"
-            >
-              {summary === null ? "—" : formatCount(summaryTotal)}
-            </p>
-          </article>
-        </div>
-
-        <div className="min-w-0 rounded-lg border border-border p-4">
+      <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(17rem,1fr)_minmax(17rem,1fr)]">
+        <div className="min-w-0 rounded-xl bg-surface p-5 shadow-sm">
           <h2 className="text-lg font-semibold text-text-primary">
             {t("Répartition des alertes")}
           </h2>
@@ -331,7 +622,7 @@ const AlertsPage = () => {
             </div>
           </div>
           <ul
-            className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs"
+            className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2"
             aria-label={t("Légende des statuts d'alerte")}
           >
             {statusBreakdown.map((category) => (
@@ -359,31 +650,28 @@ const AlertsPage = () => {
             ))}
           </ul>
         </div>
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
+        <div className="flex min-w-0 flex-col rounded-xl bg-surface p-5 shadow-sm">
           <h2 className="text-lg font-semibold text-text-primary">
             {t("Emplacements avec des anomalies")}
           </h2>
           {summary?.locations?.length ? (
-            <ul className="mt-3 divide-y divide-gray-100">
+            <ul className="mt-3 max-h-80 divide-y divide-border overflow-y-auto pr-1">
               {summary.locations.map((location) => (
                 <li
                   key={location.locationId}
                   className="flex items-center justify-between gap-3 py-3"
                 >
-                  <div>
-                    <p className="font-medium text-text-primary">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-text-primary">
                       {location.locationName}
                     </p>
                     {location.departmentName && (
-                      <p className="text-sm text-text-secondary">
+                      <p className="truncate text-sm text-text-secondary">
                         {location.departmentName}
                       </p>
                     )}
                   </div>
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                  <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
                     {location.pendingAlerts} {t("en attente")}
                   </span>
                 </li>
@@ -395,26 +683,47 @@ const AlertsPage = () => {
             </p>
           )}
         </div>
-
-        <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-text-primary">
+        <div className="flex min-w-0 flex-col rounded-xl bg-surface p-5 shadow-sm">
+          <h2 className="text-base font-semibold text-text-primary">
             {t("Dernières alertes générées")}
           </h2>
           {summary?.recentAlerts?.length ? (
-            <ul className="mt-3 space-y-3">
-              {summary.recentAlerts.slice(0, 5).map((alert) => (
-                <li key={alert.id} className="border-b border-gray-100 pb-3 last:border-0">
-                  <p className="text-sm font-medium text-text-primary">
-                    {alert.location?.name ?? t("Emplacement inconnu")}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-xs text-text-secondary">
-                    {alert.message}
-                  </p>
-                  <time className="mt-1 block text-xs text-text-muted">
-                    {formatDateTime(alert.receivedAt)}
-                  </time>
-                </li>
-              ))}
+            <ul className="mt-2 max-h-80 divide-y divide-border overflow-y-auto pr-1">
+              {summary.recentAlerts.slice(0, 5).map((alert) => {
+                const periodLabel = getAlertPeriodLabel(alert);
+                const isMissedCheckin =
+                  alert.source === "CHECKIN_MONITOR" || Boolean(periodLabel);
+
+                return (
+                  <li
+                    key={alert.id}
+                    title={alert.message}
+                    className="flex items-center gap-3 py-3"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full bg-red-500"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-text-primary">
+                        {alert.location?.name ?? t("Emplacement inconnu")}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-text-secondary">
+                        {isMissedCheckin
+                          ? `${t("Ronde manquée")}${periodLabel ? ` · ${periodLabel}` : ""}`
+                          : alert.message || t("Anomalie détectée")}
+                      </p>
+                    </div>
+                    <time
+                      dateTime={alert.receivedAt}
+                      title={formatDateTime(alert.receivedAt)}
+                      className="shrink-0 text-xs text-text-muted"
+                    >
+                      {formatRelative(alert.receivedAt)}
+                    </time>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="mt-3 text-sm text-text-secondary">
@@ -425,18 +734,42 @@ const AlertsPage = () => {
       </section>
 
       <section className="rounded-lg bg-surface p-5">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center pb-3">
           <h2 className="text-lg font-semibold text-text-primary">
             {t("Gestion des alertes")}
           </h2>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("Rechercher une alerte...")}
-            aria-label={t("Rechercher une alerte...")}
-            className="rounded-lg border border-text-muted bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-primary sm:w-72"
-          />
+
+        </div>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <div className="w-full sm:w-72">
+            <Input
+              variant="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Rechercher une alerte..."
+              aria-label={t("Rechercher une alerte...")}
+              className="text-text-primary"
+            />
+          </div>
+          <div className="w-full sm:w-56">
+            <label htmlFor="alerts-department-filter" className="sr-only">
+              {t("Filtrer par département")}
+            </label>
+            <select
+              id="alerts-department-filter"
+              value={departmentFilter}
+              onChange={(event) => setDepartmentFilter(event.target.value)}
+              className="h-[46px] w-full rounded-lg border border-text-muted bg-surface px-4 py-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="ALL">{t("Tous les départements")}</option>
+              <option value="NONE">{t("Sans département")}</option>
+              {departmentOptions.map((department) => (
+                <option key={department.id} value={department.id}>
+                  {department.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t("Filtrer par statut")}>
           {statusOptions.map(([value, label]) => (
@@ -445,39 +778,183 @@ const AlertsPage = () => {
               type="button"
               onClick={() => setStatusFilter(value)}
               aria-pressed={statusFilter === value}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                statusFilter === value
+              className={`rounded-full px-3 py-1.5 text-sm ${statusFilter === value
                   ? "bg-primary text-white"
                   : "bg-gray-100 text-text-secondary hover:bg-gray-200"
-              }`}
+                }`}
             >
               {t(label)}
             </button>
           ))}
         </div>
+        {selectedAlerts.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gray-50 p-3">
+            <p className="text-sm font-medium text-text-primary">
+              {t("Sélection")} : {formatCount(selectedAlerts.length)}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={() => openBulkAction("delete")}
+                disabled={bulkActionLoading}
+                aria-label={t("Supprimer la sélection")}
+                title={t("Supprimer la sélection")}
+                className="!border-red-200 !bg-red-50 !p-2.5 !text-red-600 hover:!bg-red-100 disabled:!opacity-50 sm:!px-4 sm:!py-3"
+              >
+                <svg
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="m19 6-1 14H6L5 6" />
+                  <path d="M10 11v5m4-5v5" />
+                </svg>
+                <span className="hidden sm:inline">
+                  {t("Supprimer la sélection")}
+                </span>
+              </Button>
+              <Button
+                onClick={() => openBulkAction("resolve")}
+                disabled={bulkActionLoading || !canResolveSelectedAlerts}
+                aria-label={t("Résoudre définitivement")}
+                className="!border-emerald-200 !bg-emerald-50 !p-2.5 !text-emerald-700 hover:!bg-emerald-100 disabled:!opacity-50 sm:!px-4 sm:!py-3"
+                title={
+                  canResolveSelectedAlerts
+                    ? t("Résoudre définitivement")
+                    : t("La sélection contient des alertes déjà résolues ou annulées.")
+                }
+              >
+                <svg
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8 12 2.5 2.5L16 9" />
+                </svg>
+                <span className="hidden sm:inline">
+                  {t("Résoudre définitivement")}
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setSelectedAlertIds(new Set())}
+                disabled={bulkActionLoading}
+                aria-label={t("Désélectionner")}
+                title={t("Désélectionner")}
+                className="!p-2.5 sm:!px-4 sm:!py-3"
+              >
+                <svg
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                >
+                  <path d="m18 6-12 12M6 6l12 12" />
+                </svg>
+                <span className="hidden sm:inline">{t("Désélectionner")}</span>
+              </Button>
+            </div>
+          </div>
+        )}
         {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
+        {rulesError && (
+          <p role="alert" className="mt-2 text-sm text-danger">
+            {rulesError}
+          </p>
+        )}
         {loading ? (
           <p className="py-8 text-sm text-text-secondary">{t("Chargement des alertes...")}</p>
         ) : filteredAlerts.length ? (
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-text-secondary">
+                  <th className="w-10 px-3 py-3">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleAlertsSelected}
+                      ref={(checkbox) => {
+                        if (checkbox) {
+                          checkbox.indeterminate =
+                            someVisibleAlertsSelected &&
+                            !allVisibleAlertsSelected;
+                        }
+                      }}
+                      onChange={(event) =>
+                        toggleVisibleAlertSelection(event.target.checked)
+                      }
+                      aria-label={t("Sélectionner toutes les alertes affichées")}
+                      className="h-4 w-4 cursor-pointer accent-primary"
+                    />
+                  </th>
                   <th className="px-3 py-3 font-medium">{t("Emplacement")}</th>
                   <th className="px-3 py-3 font-medium">{t("Anomalie")}</th>
+                  <th className="px-3 py-3 font-medium">
+                    {t("Manquants / attendus")}
+                  </th>
+                  <th className="px-3 py-3 font-medium">{t("Pointages / période")}</th>
                   <th className="px-3 py-3 font-medium">{t("Date")}</th>
                   <th className="px-3 py-3 font-medium">{t("Statut")}</th>
-                  <th className="px-3 py-3 text-right font-medium">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredAlerts.map((alert) => (
-                  <tr key={alert.id} className="border-b border-gray-100 last:border-0">
+                  <tr
+                    key={alert.id}
+                    tabIndex={0}
+                    aria-label={`${t("Consulter")} : ${alert.location?.name ?? t("Emplacement inconnu")}`}
+                    aria-haspopup="dialog"
+                    onClick={() => openDetails(alert)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openDetails(alert);
+                      }
+                    }}
+                    className="cursor-pointer border-b border-gray-100 last:border-0 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedAlertIds.has(String(alert.id))}
+                        onChange={() => toggleAlertSelection(alert.id)}
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                        aria-label={`${t("Sélectionner l'alerte")} : ${alert.location?.name ?? t("Emplacement inconnu")}`}
+                        className="h-4 w-4 cursor-pointer accent-primary"
+                      />
+                    </td>
                     <td className="px-3 py-3 font-medium text-text-primary">
                       {alert.location?.name ?? t("Emplacement inconnu")}
                     </td>
                     <td className="max-w-sm px-3 py-3 text-text-secondary">
-                      <span className="line-clamp-2">{alert.message}</span>
+                      <span className="line-clamp-2">
+                        {alert.source === "CHECKIN_MONITOR"
+                          ? t("Pointage manquant")
+                          : alert.message || t("Anomalie détectée")}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-text-secondary">
+                      {cumulativeLabel(alert)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-text-secondary">
+                      {ruleFrequencyLabel(alert)}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-text-secondary">
                       {formatDateTime(alert.receivedAt)}
@@ -486,15 +963,6 @@ const AlertsPage = () => {
                       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(alert.status)}`}>
                         {t(statusLabel(alert.status))}
                       </span>
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openDetails(alert)}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {t("Consulter")}
-                      </button>
                     </td>
                   </tr>
                 ))}
@@ -585,6 +1053,82 @@ const AlertsPage = () => {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(bulkAction)}
+        onClose={closeBulkAction}
+        title={
+          bulkAction === "delete"
+            ? t("Confirmer la suppression")
+            : t("Confirmer la résolution définitive")
+        }
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={closeBulkAction}
+              disabled={bulkActionLoading}
+            >
+              {t("Fermer")}
+            </Button>
+            <Button
+              onClick={confirmBulkAction}
+              disabled={
+                bulkActionLoading ||
+                selectedAlerts.length === 0 ||
+                (bulkAction === "resolve" &&
+                  (!bulkComment.trim() || !canResolveSelectedAlerts))
+              }
+            >
+              {bulkActionLoading
+                ? t("Enregistrement...")
+                : bulkAction === "delete"
+                  ? t("Supprimer la sélection")
+                  : t("Résoudre définitivement")}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <p>
+            {formatCount(selectedAlerts.length)}{" "}
+            {bulkAction === "delete"
+              ? t(
+                selectedAlerts.length === 1
+                  ? "alerte sera annulée."
+                  : "alertes seront annulées.",
+              )
+              : t(
+                selectedAlerts.length === 1
+                  ? "alerte sera résolue définitivement."
+                  : "alertes seront résolues définitivement.",
+              )}
+          </p>
+          {bulkAction === "delete" ? (
+            <p className="text-sm text-text-secondary">
+              {t("Elles resteront visibles dans l'historique avec le statut annulé.")}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <label
+                htmlFor="bulk-alert-resolution-comment"
+                className="font-medium text-text-primary"
+              >
+                {t("Commentaire de résolution")}
+              </label>
+              <textarea
+                id="bulk-alert-resolution-comment"
+                value={bulkComment}
+                onChange={(event) => setBulkComment(event.target.value)}
+                maxLength={2000}
+                rows={3}
+                required
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-text-primary outline-none focus:border-primary"
+              />
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );

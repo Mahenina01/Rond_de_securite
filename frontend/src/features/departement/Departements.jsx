@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import AddIcon from "../../assets/icons/add.svg?react";
 import Delete from "../../assets/icons/delete.svg?react";
+import EditIcon from "../../assets/icons/edit.svg?react";
+import ViewIcon from "../../assets/icons/show-eye.svg?react";
 import SignPost from "../../assets/icons/signpost.svg?react";
 import Button from "../../components/ui/Button";
 import DataTable from "../../components/ui/DataTable";
@@ -10,7 +12,6 @@ import Input from "../../components/ui/Input";
 import Modal from "../../components/ui/Modal";
 import PageHeader from "../../components/layout/PageHeader";
 import departementsService from "../../service/departementsService";
-import locationsService from "../../service/locationsService";
 import useLanguage from "../../context/useLanguage";
 import toast from "react-hot-toast";
 
@@ -42,10 +43,7 @@ const Departements = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [departements, setDepartements] = useState([]);
-  const [locations, setLocations] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [locationSearch, setLocationSearch] = useState("");
-  const [selectedLocationIds, setSelectedLocationIds] = useState(new Set());
   const [formData, setFormData] = useState(emptyForm);
   const [editingDepartement, setEditingDepartement] = useState(null);
   const [selectedDepartement, setSelectedDepartement] = useState(null);
@@ -60,19 +58,14 @@ const Departements = () => {
 
   const loadData = useCallback(async () => {
     try {
-      const [departementsResponse, locationsResponse] = await Promise.all([
-        departementsService.getAll(),
-        locationsService.getAll(),
-      ]);
+      const departementsResponse = await departementsService.getAll();
       const departementsList = getResponseList(departementsResponse);
-      const locationsList = getResponseList(locationsResponse);
 
-      if (!departementsList || !locationsList) {
-        throw new Error(t("Le serveur n'a pas renvoyé une liste valide."));
+      if (!departementsList) {
+        throw new Error(t("Le serveur n'a pas renvoyé une liste valide de départements."));
       }
 
       setDepartements(departementsList);
-      setLocations(locationsList);
     } catch (error) {
       console.error(t("Erreur de chargement des départements :"), error);
       toast.error(
@@ -103,19 +96,8 @@ const Departements = () => {
     );
   }, [departements, searchQuery]);
 
-  const filteredLocations = useMemo(() => {
-    const query = locationSearch.trim().toLowerCase();
-    return locations.filter((location) =>
-      [location.checkpointCode, location.name, location.agent?.name].some(
-        (value) => String(value ?? "").toLowerCase().includes(query),
-      ),
-    );
-  }, [locations, locationSearch]);
-
   const resetForm = () => {
     setFormData(emptyForm);
-    setSelectedLocationIds(new Set());
-    setLocationSearch("");
     setEditingDepartement(null);
     setFormError("");
   };
@@ -138,9 +120,6 @@ const Departements = () => {
         lieu: details.lieu ?? "",
         isActive: details.isActive ?? true,
       });
-      setSelectedLocationIds(
-        new Set((details.locations ?? []).map((location) => location.id)),
-      );
       setIsFormOpen(true);
     } catch (error) {
       console.error(t("Erreur de chargement du département :"), error);
@@ -156,18 +135,6 @@ const Departements = () => {
     if (saving) return;
     setIsFormOpen(false);
     resetForm();
-  };
-
-  const toggleLocation = (locationId) => {
-    setSelectedLocationIds((current) => {
-      const next = new Set(current);
-      if (next.has(locationId)) {
-        next.delete(locationId);
-      } else {
-        next.add(locationId);
-      }
-      return next;
-    });
   };
 
   const handleSave = async () => {
@@ -189,7 +156,6 @@ const Departements = () => {
         description: formData.description.trim() || null,
         lieu,
         isActive: formData.isActive,
-        locationIds: [...selectedLocationIds],
       };
 
       if (editingDepartement) {
@@ -304,19 +270,21 @@ const Departements = () => {
           <button
             type="button"
             onClick={() => navigate(`/departements/${row.id}`)}
-            className="text-sm font-medium text-primary hover:underline"
+            className="rounded-md p-1 text-gray-500 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            title={t("Consulter")}
             aria-label={`${t("Consulter")} ${row.nom}`}
           >
-            {t("Consulter")}
+            <ViewIcon aria-hidden="true" className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={() => openEditForm(row)}
             disabled={loadingForm}
-            className="text-sm font-medium text-blue-600 hover:underline disabled:opacity-50"
+            className="rounded-md p-1 text-gray-500 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+            title={t("Modifier")}
             aria-label={`${t("Modifier")} ${row.nom}`}
           >
-            {t("Modifier")}
+            <EditIcon aria-hidden="true" className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -339,7 +307,7 @@ const Departements = () => {
     <div className="flex flex-col gap-6 rounded-xl border border-border bg-surface p-5 shadow-sm">
       <PageHeader
         title="Gestion des départements"
-        description="Regroupez les points de contrôle et gérez leur affectation."
+        description="Consultez et gérez vos départements."
         actions={
           <IconButton
             isButton
@@ -405,106 +373,48 @@ const Departements = () => {
         }
       >
         <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-text-primary">
-              {t("Nom")}
-            </span>
-            <input
-              value={formData.nom}
-              onChange={(event) =>
-                setFormData((current) => ({ ...current, nom: event.target.value }))
-              }
-              maxLength={100}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-text-primary focus:border-primary focus:outline-none"
-            />
-          </label>
+          <Input
+            variant="default"
+            label={t("Nom")}
+            name="nom"
+            placeholder={t("Nom du département")}
+            value={formData.nom}
+            onChange={(event) =>
+              setFormData((current) => ({ ...current, nom: event.target.value }))
+            }
+            maxLength={100}
+            required
+          />
 
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-text-primary">
-              {t("Lieu")}
-            </span>
-            <input
-              value={formData.lieu}
-              onChange={(event) =>
-                setFormData((current) => ({ ...current, lieu: event.target.value }))
-              }
-              maxLength={150}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-text-primary focus:border-primary focus:outline-none"
-            />
-          </label>
+          <Input
+            variant="default"
+            label={t("Lieu")}
+            name="lieu"
+            placeholder={t("Lieu du département")}
+            value={formData.lieu}
+            onChange={(event) =>
+              setFormData((current) => ({ ...current, lieu: event.target.value }))
+            }
+            maxLength={150}
+            required
+          />
 
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-text-primary">
-              {t("Description")}
-            </span>
-            <textarea
-              value={formData.description}
-              onChange={(event) =>
-                setFormData((current) => ({
-                  ...current,
-                  description: event.target.value,
-                }))
-              }
-              maxLength={2000}
-              rows={3}
-              className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm text-text-primary focus:border-primary focus:outline-none"
-            />
-          </label>
-
-          <div className="space-y-2">
-            <label
-              htmlFor="departement-location-search"
-              className="block text-sm font-medium text-text-primary"
-            >
-              {t("Sélectionner des points de contrôle")}
-            </label>
-            <input
-              id="departement-location-search"
-              type="search"
-              value={locationSearch}
-              onChange={(event) => setLocationSearch(event.target.value)}
-              placeholder={t("Rechercher un point de contrôle...")}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-text-primary focus:border-primary focus:outline-none"
-            />
-            <p className="text-xs text-text-secondary">
-              {t("Les points sélectionnés seront déplacés de leur département actuel.")}
-            </p>
-            <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-2">
-              {filteredLocations.length ? (
-                filteredLocations.map((location) => (
-                  <label
-                    key={location.id}
-                    className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-gray-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedLocationIds.has(location.id)}
-                      onChange={() => toggleLocation(location.id)}
-                      className="mt-1 accent-primary"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium text-text-primary">
-                        {location.name}
-                      </span>
-                      <span className="block text-xs text-text-secondary">
-                        {location.checkpointCode}
-                        {location.agent?.name
-                          ? ` · ${location.agent.name}`
-                          : ""}
-                      </span>
-                    </span>
-                  </label>
-                ))
-              ) : (
-                <p className="p-3 text-sm text-text-secondary">
-                  {t("Aucun point de contrôle disponible.")}
-                </p>
-              )}
-            </div>
-            <p className="text-xs text-text-secondary">
-              {selectedLocationIds.size} {t("Points de contrôle sélectionnés")}
-            </p>
-          </div>
+          <Input
+            variant="default"
+            label={t("Description")}
+            name="description"
+            placeholder={t("Ajouter une description...")}
+            value={formData.description}
+            onChange={(event) =>
+              setFormData((current) => ({
+                ...current,
+                description: event.target.value,
+              }))
+            }
+            maxLength={2000}
+            multiline
+            rows={3}
+          />
 
           {formError && (
             <p role="alert" className="text-sm text-danger">

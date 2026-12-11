@@ -13,7 +13,7 @@ import useLanguage from "../../../context/useLanguage";
 
 const alertStatusColors = {
   pending: "#f59e0b",
-  acknowledged: "#3b82f6",
+  acknowledged: "#0C9F8C",
   resolved: "#10b981",
   other: "#94a3b8",
 };
@@ -185,7 +185,11 @@ const AlertLayout = () => {
       <text
         x={x}
         y={y}
-        fill={payload.label === "En attente" ? "#1f2937" : "#ffffff"}
+        fill={
+          payload.label === "En attente"
+            ? "rgb(var(--color-text-primary))"
+            : "#ffffff"
+        }
         textAnchor="middle"
         dominantBaseline="central"
         className="text-[10px] font-semibold"
@@ -197,7 +201,7 @@ const AlertLayout = () => {
 
   return (
     <section
-      className="flex min-h-[320px] w-full min-w-0 flex-1 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm"
+      className="flex min-h-[320px] w-full min-w-0 flex-1 flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm"
       aria-busy={loading}
       aria-labelledby="dashboard-alert-summary-title"
     >

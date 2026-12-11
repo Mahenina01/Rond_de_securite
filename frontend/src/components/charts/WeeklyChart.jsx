@@ -15,8 +15,8 @@ import tokenService from "../../service/tokenService";
 import useLanguage from "../../context/useLanguage";
 
 const BAR_PATTERN_ID = "weekly-passage-bar-pattern";
-const PRIMARY_COLOR = "#00A88F";
-const SECONDARY_COLOR = "#64748B";
+const PRIMARY_COLOR = "#0C9F8C";
+const SECONDARY_COLOR = "rgb(var(--color-text-secondary))";
 
 export default function WeeklyChart() {
   const { language, t } = useLanguage();

@@ -1,8 +1,8 @@
 const toneStyles = {
-  success: "bg-green-50 text-green-700 ring-green-600/20",
+  success: "bg-success/10 text-success ring-success/20",
   warning: "bg-amber-50 text-amber-700 ring-amber-600/20",
   danger: "bg-red-50 text-red-700 ring-red-600/20",
-  info: "bg-blue-50 text-blue-700 ring-blue-600/20",
+  info: "bg-accent-light text-accent-hover ring-accent/20",
   neutral: "bg-gray-100 text-gray-700 ring-gray-500/20",
 };
 

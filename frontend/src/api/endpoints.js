@@ -58,7 +58,7 @@ const endpoints = {
     list: "/locations",
     search: "/locations",
     detail: (id) => `/locations/${id}`,
-    agentId: (agentId) => `/locations/by-agent/${agentId}`,
+    deviceId: (deviceId) => `/locations/by-device/${deviceId}`,
     create: "/locations",
     update: (id) => `/locations/${id}`,
     updateStatus: (id) => `/locations/${id}/status`,

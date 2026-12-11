@@ -87,7 +87,7 @@ const DepartementDetails = () => {
     return locations.filter(
       (location) =>
         !assignedLocationIds.has(location.id) &&
-        [location.checkpointCode, location.name, location.agent?.name].some(
+        [location.checkpointCode, location.name, location.deviceCode].some(
           (value) => String(value ?? "").toLowerCase().includes(query),
         ),
     );
@@ -136,8 +136,8 @@ const DepartementDetails = () => {
     { header: t("Code du point"), accessor: "checkpointCode" },
     { header: t("Nom du point de contrôle"), accessor: "name" },
     {
-      header: t("Agent responsable"),
-      render: (row) => row.agentName || t("Non attribué"),
+      header: t("Appareil associé"),
+      render: (row) => row.deviceCode || t("Non attribué"),
     },
     {
       header: t("Statut"),
@@ -260,7 +260,7 @@ const DepartementDetails = () => {
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder={t("Rechercher un point de contrôle...")}
           aria-label={t("Rechercher un point de contrôle...")}
-          className="w-full rounded-lg border border-text-muted bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-blue-100 sm:max-w-md"
+          className="w-full rounded-lg border border-text-muted bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 sm:max-w-md"
         />
         {filteredLocations.length ? (
           <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-2">
@@ -291,7 +291,7 @@ const DepartementDetails = () => {
                   </span>
                   <span className="block text-xs text-text-secondary">
                     {location.checkpointCode}
-                    {location.agent?.name ? ` · ${location.agent.name}` : ""}
+                    {location.deviceCode ? ` · ${location.deviceCode}` : ""}
                   </span>
                 </span>
               </label>

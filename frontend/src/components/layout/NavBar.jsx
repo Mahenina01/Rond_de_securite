@@ -36,7 +36,7 @@ const NavBar = ({
         : "Page introuvable"),
   );
   return (
-    <header className="flex w-full items-center justify-between gap-2 border-b bg-surface px-3 py-2 sm:px-4 sm:py-3 border-text-muted">
+    <header className="flex w-full items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 sm:px-4 sm:py-3">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
@@ -75,7 +75,7 @@ const NavBar = ({
           onClick={onNotifClick}
           className="relative inline-flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100"
         >
-          <NofifIcon className="text-gray-600 w-7 h-7" />
+          <NofifIcon className="text-text-secondary w-7 h-7" />
 
           {notificationCount > 0 && (
             <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">

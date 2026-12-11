@@ -289,7 +289,7 @@ const DashboardLayout = () => {
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t("Rechercher une notification...")}
               aria-label={t("Rechercher une notification...")}
-              className="w-full px-3 py-2 text-sm border rounded-lg outline-none border-text-muted bg-surface text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-blue-100"
+              className="w-full px-3 py-2 text-sm border rounded-lg outline-none border-text-muted bg-surface text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
             <div role="group" aria-label={t("État")} className="flex gap-1">
               {statusOptions.map((option) => (
@@ -338,7 +338,7 @@ const DashboardLayout = () => {
                     className={`flex w-full items-start gap-3 border-b border-gray-200 px-4 py-4 text-left last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary dark:border-gray-700 ${
                       notification.read
                         ? "border-l-4 border-l-transparent bg-surface"
-                        : "cursor-pointer border-l-4 border-l-transparent bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/30 dark:hover:bg-blue-950/50"
+                        : "cursor-pointer border-l-4 border-l-transparent bg-accent/10 hover:bg-accent/15 dark:bg-accent/10 dark:hover:bg-accent/20"
                     } ${isLocked && !notification.read ? "cursor-wait" : ""}`}
                   >
                     <NotificationTypeIcon type={notification.type} />

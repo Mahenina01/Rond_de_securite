@@ -15,7 +15,6 @@ import Locations from "../features/location/Locations";
 import Departements from "../features/departement/Departements";
 import DepartementDetails from "../features/departement/DepartementDetails";
 import AlertsPage from "../features/alerts/AlertsPage";
-import PointageRulesPage from "../features/alerts/PointageRulesPage";
 
 import ForgotPasswordPage from "../features/auth/ForgotPasswordPage";
 import ResetPasswordPage from "../features/auth/ResetPasswordPage";
@@ -85,10 +84,6 @@ const router = createBrowserRouter([
           {
             path: "alertes",
             element: <AlertsPage />,
-          },
-          {
-            path: "regles-pointage",
-            element: <PointageRulesPage />,
           },
           {
             path: "reports",

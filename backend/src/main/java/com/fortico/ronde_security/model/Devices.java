@@ -27,8 +27,8 @@ public class Devices {
   @Column(name = "key_encrypted", columnDefinition = "TEXT")
   private String keyEncrypted;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "agent_id", nullable = false)
+  @ManyToOne(fetch = FetchType.LAZY, optional = true)
+  @JoinColumn(name = "agent_id", nullable = true)
   private Agents agent;
 
   @Column(name = "is_active", nullable = false)

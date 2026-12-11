@@ -38,7 +38,7 @@ const AlertCard = ({ alertData }) => {
           {alertData?.message ?? t("Aucun message")}
         </span>
 
-        <span className="text-sm font-medium text-blue-600 shrink-0">
+        <span className="text-sm font-medium text-primary shrink-0">
           {formatTime(alertData?.timestamp ?? "")}
         </span>
       </div>

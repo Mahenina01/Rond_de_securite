@@ -117,9 +117,22 @@ const AnomaliesLocationCard = () => {
 
       <Link
         to="/alertes"
-        className="mt-auto inline-flex min-h-11 items-center self-start pt-3 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="group mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {t("Voir les alertes")}
+        <svg
+          aria-hidden="true"
+          className="h-4 w-4 transition-transform group-hover:translate-x-1"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M7 17 17 7" />
+          <path d="M7 7h10v10" />
+        </svg>
       </Link>
     </aside>
   );

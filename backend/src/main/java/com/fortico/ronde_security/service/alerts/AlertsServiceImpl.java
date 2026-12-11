@@ -311,7 +311,8 @@ public class AlertsServiceImpl implements AlertsService {
 
   private AlertsResponse toResponse(Alerts alert) {
     Location location = alert.getLocationId();
-    var agent = location.getAgent();
+    var device = location.getDevice();
+    var agent = device == null ? null : device.getAgent();
     var department = location.getDepartement();
     return new AlertsResponse(
         alert.getId(),

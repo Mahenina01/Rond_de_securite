@@ -16,6 +16,19 @@ const englishTranslations = {
   "Autres statuts": "Other statuses",
   "Aucune alerte": "No alerts",
   "Légende des statuts d'alerte": "Alert status legend",
+  "Pointage manquant": "Missing check-in",
+  "Anomalie détectée": "Anomaly detected",
+  "Manquants / attendus (depuis création)": "Missing / expected (since creation)",
+  "Pointages / période": "Check-ins / period",
+  heure: "hour",
+  heures: "hours",
+  jour: "day",
+  jours: "days",
+  minutes: "minutes",
+  "Le serveur n'a pas renvoyé une liste valide de règles de pointage.":
+    "The server returned an invalid check-in rules list.",
+  "Impossible de charger les règles de pointage.":
+    "Unable to load check-in rules.",
   "Vue d'ensemble de l'activité et des alertes de sécurité.":
     "Overview of activity and security alerts.",
   "Aujourd'hui": "Today",
@@ -28,6 +41,12 @@ const englishTranslations = {
   "Le serveur n'a pas renvoyé les statistiques hebdomadaires.":
     "The server returned invalid weekly statistics.",
   "Accéder aux rapports": "View reports",
+  "Total des départements": "Total departments",
+  "Actifs et inactifs": "Active and inactive",
+  "Le serveur n'a pas renvoyé un total de départements valide.":
+    "The server returned an invalid department total.",
+  "Impossible de charger le nombre total de départements.":
+    "Unable to load the total number of departments.",
   "Consultez les profils, les coordonnées et le statut des agents.":
     "Review agent profiles, contact details, and status.",
   "Rechercher un agent": "Search agents",
@@ -81,8 +100,10 @@ const englishTranslations = {
   "Règle de pointage créée.": "Check-in rule created.",
   "Règle de pointage modifiée.": "Check-in rule updated.",
   "Règle supprimée.": "Rule deleted.",
-  "Impossible de charger les règles de pointage.":
-    "Unable to load check-in rules.",
+  "Vérifiez les paramètres de la règle de pointage.":
+    "Check the check-in rule settings.",
+  "Impossible de modifier la règle de pointage.":
+    "Unable to update the check-in rule.",
   "Impossible d'enregistrer la règle.": "Unable to save the rule.",
   "Impossible de supprimer la règle.": "Unable to delete the rule.",
   "Rechercher une règle...": "Search rules...",
@@ -121,6 +142,32 @@ const englishTranslations = {
   "Aucun emplacement en anomalie.": "No locations have anomalies.",
   "Aucune alerte ne correspond à ces critères.":
     "No alerts match these criteria.",
+  "Filtrer par département": "Filter by department",
+  "Tous les départements": "All departments",
+  "Sans département": "No department",
+  "Département inconnu": "Unknown department",
+  Sélection: "Selection",
+  "Supprimer la sélection": "Delete selected",
+  Désélectionner: "Clear selection",
+  "Résoudre définitivement": "Resolve permanently",
+  "La sélection contient des alertes déjà résolues ou annulées.":
+    "The selection contains alerts that are already resolved or cancelled.",
+  "Sélectionner toutes les alertes affichées": "Select all displayed alerts",
+  "Sélectionner l'alerte": "Select alert",
+  "Confirmer la résolution définitive": "Confirm permanent resolution",
+  "alerte sera annulée.": "alert will be cancelled.",
+  "alertes seront annulées.": "alerts will be cancelled.",
+  "alerte sera résolue définitivement.":
+    "alert will be resolved permanently.",
+  "alertes seront résolues définitivement.":
+    "alerts will be resolved permanently.",
+  "Elles resteront visibles dans l'historique avec le statut annulé.":
+    "They will remain visible in the history with cancelled status.",
+  "Alertes annulées.": "Alerts cancelled.",
+  "Alertes résolues définitivement.": "Alerts resolved permanently.",
+  "alerte n'a pas pu être traitée.": "alert could not be processed.",
+  "alertes n'ont pas pu être traitées.": "alerts could not be processed.",
+  "Une erreur est survenue.": "An error occurred.",
   "Alerte prise en compte.": "Alert acknowledged.",
   "Alerte résolue.": "Alert resolved.",
   "Détail de l'alerte": "Alert details",
@@ -316,7 +363,6 @@ const englishTranslations = {
   Téléphone: "Phone",
   "Téléphone (facultatif)": "Phone (optional)",
   "Ex. : 0341234567": "E.g. 5551234567",
-  "Confirmer la suppression": "Confirm deletion",
   "Suppression...": "Deleting...",
   Supprimer: "Delete",
   "Le matricule et le nom complet sont obligatoires.":
@@ -350,9 +396,20 @@ const englishTranslations = {
     "Register a device and assign it to an agent responsible for security patrols.",
   "Code de l'appareil": "Device code",
   "Ex. : PN-001": "E.g. PN-001",
+  "Ex. : PN-000001": "E.g. PN-000001",
+  "Le code est généré automatiquement et peut être modifié.":
+    "The code is generated automatically and can be changed.",
+  "Impossible de générer un code sans charger les appareils.":
+    "Unable to generate a code without loading the devices.",
+  "Tous les codes appareil PN à six chiffres sont utilisés.":
+    "All six-digit PN device codes are in use.",
   "Nom de l'agent": "Agent name",
   "Rechercher par nom ou matricule...": "Search by name or agent ID...",
   "Aucun agent trouvé.": "No agents found.",
+  "Aucun agent": "No agent",
+  "Le code de l'appareil est obligatoire.": "The device code is required.",
+  "Modifiez l'appareil ou désassociez-le de son agent.":
+    "Edit the device or unassign it from its agent.",
   "Le code de l'appareil et le nom de l'agent sont obligatoires.":
     "The device code and agent name are required.",
   "Ce code appareil existe déjà.": "This device code already exists.",
@@ -376,6 +433,17 @@ const englishTranslations = {
   "Aucun point de contrôle enregistré.": "No checkpoints registered.",
   "Code du point": "Checkpoint code",
   "Nom du point de contrôle": "Checkpoint name",
+  "Appareil associé": "Associated device",
+  "Sélectionner un appareil": "Select a device",
+  "Aucun appareil disponible": "No devices available",
+  "Aucun appareil inactif disponible": "No inactive devices available",
+  "Aucun appareil inactif disponible pour ce point de contrôle.":
+    "No inactive device is available for this checkpoint.",
+  "Créez d'abord un appareil avant d'ajouter un point de contrôle.":
+    "Create a device before adding a checkpoint.",
+  "Le serveur n'a pas renvoyé une liste valide d'appareils.":
+    "The server did not return a valid device list.",
+  "Erreur de chargement des appareils :": "Error loading devices:",
   "Agent responsable": "Assigned agent",
   "Non attribué": "Unassigned",
   "Modifier un point de contrôle": "Edit checkpoint",
@@ -388,17 +456,15 @@ const englishTranslations = {
     "Scan this QR code to read the checkpoint data.",
   "QR code du point de contrôle": "Checkpoint QR code",
   Créer: "Create",
-  "Enregistrez un point de contrôle et associez-le à un agent responsable des rondes de sécurité.":
-    "Register a checkpoint and assign it to an agent responsible for security patrols.",
+  "Enregistrez un point de contrôle et associez-le à un appareil et à un département.":
+    "Register a checkpoint and assign it to a device and department.",
   "Code du point de contrôle": "Checkpoint code",
   "Ex. : CP-011": "E.g. CP-011",
   "Ex. : Parking": "E.g. Parking lot",
-  "Nom de l'agent responsable": "Assigned agent name",
-  "Rechercher par nom ou code agent...": "Search by name or agent ID...",
-  "Code agent : ": "Agent ID: ",
-  "Aucun agent correspondant.": "No matching agents.",
-  "Le code, le nom du point et le nom de l'agent sont obligatoires.":
-    "The checkpoint code, name, and assigned agent are required.",
+  "Le code, le nom, l'appareil et le département sont obligatoires.":
+    "The code, name, device, and department are required.",
+  "Un point de contrôle portant ce nom existe déjà dans ce département.":
+    "A checkpoint with this name already exists in this department.",
   "Ce code de point de contrôle existe déjà.":
     "This checkpoint code already exists.",
   "Point de contrôle modifié avec succès.":
@@ -578,7 +644,6 @@ const englishTranslations = {
   "Ronde de sécurité mobile": "Mobile security patrol",
   "Erreur lors de la déconnexion :": "Sign-out error:",
   "Erreur de chargement des agents :": "Error loading agents:",
-  "Erreur de chargement des appareils :": "Error loading devices:",
   "Erreur de chargement des points de contrôle :":
     "Error loading checkpoints:",
   "Erreur de chargement des logs :": "Error loading logs:",
@@ -599,8 +664,6 @@ const englishTranslations = {
     "The received agent list is invalid.",
   "Le serveur n'a pas renvoyé une liste valide d'agents.":
     "The server did not return a valid agent list.",
-  "Le serveur n'a pas renvoyé une liste valide d'appareils.":
-    "The server did not return a valid device list.",
   "Le serveur n'a pas renvoyé une liste valide de points de contrôle.":
     "The server did not return a valid checkpoint list.",
   "Le serveur n'a pas renvoyé une liste valide de logs.":

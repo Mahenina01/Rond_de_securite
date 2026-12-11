@@ -21,8 +21,6 @@ public interface PointageRuleRepository extends JpaRepository<PointageRule, Long
 
     void deleteByLocation_Id(Long locationId);
 
-    void deleteByLocation_Agent_Id(Long agentId);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select rule from PointageRule rule where rule.active = true")
     List<PointageRule> findActiveForUpdate();

@@ -2,9 +2,11 @@ package com.fortico.ronde_security.service.departement;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -15,6 +17,7 @@ import com.fortico.ronde_security.dtos.departement.DepartementDetailsResponse;
 import com.fortico.ronde_security.dtos.departement.DepartementLocationResponse;
 import com.fortico.ronde_security.dtos.departement.DepartementRequest;
 import com.fortico.ronde_security.dtos.departement.DepartementResponse;
+import com.fortico.ronde_security.exception.DuplicateResourceException;
 import com.fortico.ronde_security.exception.ResourceNotFoundException;
 import com.fortico.ronde_security.model.Departement;
 import com.fortico.ronde_security.model.Location;
@@ -142,6 +145,7 @@ public class DepartementServiceImpl implements DepartementService {
             throw new ResourceNotFoundException(
                     "Points de contrôle introuvables : " + uniqueIds);
         }
+        ensureUniqueLocationNames(selectedLocations);
 
         Map<Long, Location> locationsToSave = new LinkedHashMap<>();
         Map<Long, Departement> previousDepartements = new LinkedHashMap<>();
@@ -167,6 +171,17 @@ public class DepartementServiceImpl implements DepartementService {
         markModified(departement);
     }
 
+    private void ensureUniqueLocationNames(List<Location> locations) {
+        Set<String> normalizedNames = new HashSet<>();
+        for (Location location : locations) {
+            String normalizedName = location.getName().trim().toLowerCase(Locale.ROOT);
+            if (!normalizedNames.add(normalizedName)) {
+                throw new DuplicateResourceException(
+                        "Un point de contrôle portant ce nom existe déjà dans ce département.");
+            }
+        }
+    }
+
     private void markModified(Departement departement) {
         departement.setUpdatedAt(LocalDateTime.now());
         departementRepository.save(departement);
@@ -186,7 +201,7 @@ public class DepartementServiceImpl implements DepartementService {
                         location.getId(),
                         location.getCheckpointCode(),
                         location.getName(),
-                        location.getAgent() == null ? null : location.getAgent().getName(),
+                        location.getDevice() == null ? null : location.getDevice().getDeviceCode(),
                         location.getIsActive()))
                 .toList();
 

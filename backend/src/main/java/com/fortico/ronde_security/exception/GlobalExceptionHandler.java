@@ -60,6 +60,17 @@ public class GlobalExceptionHandler {
         request);
   }
 
+  @ExceptionHandler(DuplicateResourceException.class)
+  public ResponseEntity<ApiError> handleDuplicateResource(
+      DuplicateResourceException ex,
+      HttpServletRequest request) {
+
+    return buildResponse(
+        HttpStatus.CONFLICT,
+        ex.getMessage(),
+        request);
+  }
+
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ApiError> handleValidation(
       MethodArgumentNotValidException ex,

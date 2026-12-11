@@ -20,7 +20,7 @@ const Dashboard = () => {
       <StatCard />
 
       <div className="flex flex-col gap-6 xl:flex-row">
-        <div className="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm xl:flex-1">
+        <div className="flex w-full min-w-0 flex-col gap-4 rounded-xl bg-surface p-5 shadow-sm xl:flex-1">
           <h2 className="font-sans text-xl text-text-primary">
             {t("Passages confirmés")}
           </h2>
@@ -35,7 +35,7 @@ const Dashboard = () => {
         </div>
       </div>
       <div className="flex flex-col gap-6 xl:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-xl bg-surface p-5 shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex flex-col flex-1 gap-4">
               <h2 className="font-sans text-xl text-text-primary">
@@ -47,9 +47,22 @@ const Dashboard = () => {
             </div>
             <Link
               to="/reports"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {t("Accéder aux rapports")}
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
             </Link>
           </div>
           <TableLayout data={agentCheckpoints} />

@@ -22,10 +22,10 @@ public interface AlertsRepository
         List<Alerts> findByLocationId_IdOrderByReceivedAtDesc(
                         Long locationId);
 
-        List<Alerts> findByLocationId_Agent_IdOrderByReceivedAtDesc(
+        List<Alerts> findByLocationId_Device_Agent_IdOrderByReceivedAtDesc(
                         Long agentId);
 
-        void deleteByLocationId_Agent_Id(Long agentId);
+        void deleteByLocationId_Device_Agent_Id(Long agentId);
 
         boolean existsByLocationId_Id(Long locationId);
 

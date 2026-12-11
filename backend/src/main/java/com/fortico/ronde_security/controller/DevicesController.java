@@ -74,7 +74,7 @@ public class DevicesController {
   }
 
   // delede
-  @DeleteMapping("/delete/{id}")
+  @DeleteMapping({"/{id}", "/delete/{id}"})
   public void delete(@PathVariable Long id) {
     devicesServices.deleteDevice(id);
   }

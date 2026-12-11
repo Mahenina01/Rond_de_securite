@@ -26,6 +26,4 @@ public interface DevicesRepository extends JpaRepository<Devices, Long> {
 
   long countByIsActiveTrue();
 
-  void deleteByAgent_Id(Long agentId);
-
 }

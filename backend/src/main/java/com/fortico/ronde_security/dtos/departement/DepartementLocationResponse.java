@@ -4,6 +4,6 @@ public record DepartementLocationResponse(
         Long id,
         String checkpointCode,
         String name,
-        String agentName,
+        String deviceCode,
         Boolean isActive) {
 }

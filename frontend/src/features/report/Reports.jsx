@@ -338,7 +338,7 @@ const Reports = () => {
                     date: event.target.value,
                   }))
                 }
-                className="w-full px-4 py-3 text-sm transition border rounded-lg outline-none border-text-muted bg-surface focus:border-primary focus:ring-2 focus:ring-blue-100"
+                className="w-full px-4 py-3 text-sm transition border rounded-lg outline-none border-text-muted bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div className="flex flex-col w-full gap-2">
@@ -358,7 +358,7 @@ const Reports = () => {
                     deviceId: event.target.value,
                   }))
                 }
-                className="w-full px-4 py-3 text-sm transition border rounded-lg outline-none border-text-muted bg-surface focus:border-primary focus:ring-2 focus:ring-blue-100"
+                className="w-full px-4 py-3 text-sm transition border rounded-lg outline-none border-text-muted bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">{t("Tous les appareils")}</option>
                 {devices.map((device) => (

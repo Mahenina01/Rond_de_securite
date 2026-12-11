@@ -96,13 +96,26 @@ public class MqttMessageService {
           .orElseThrow(() -> new IllegalArgumentException(
               "Checkpoint introuvable : " + lookupCheckpointCode));
 
-      if (location.getAgent() == null) {
+      var checkpointDevice = location.getDevice();
+      if (checkpointDevice == null) {
         throw new IllegalArgumentException(
-            "Aucun agent associé au checkpoint : "
+            "Aucun appareil associé au point de contrôle : "
                 + checkpointCode);
       }
 
-      String agentCode = location.getAgent().getAgentCode();
+      if (!checkpointDevice.getDeviceCode().equals(deviceId)) {
+        throw new IllegalArgumentException(
+            "Le point de contrôle n'est pas associé à l'appareil : "
+                + deviceId);
+      }
+
+      if (checkpointDevice.getAgent() == null) {
+        throw new IllegalArgumentException(
+            "Aucun agent n'est associé à l'appareil : "
+                + deviceId);
+      }
+
+      String agentCode = checkpointDevice.getAgent().getAgentCode();
 
       LogsRequest request = new LogsRequest(
           eventUuid,

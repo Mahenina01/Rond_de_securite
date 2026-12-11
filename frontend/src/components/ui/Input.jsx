@@ -43,6 +43,8 @@ const Input = ({
   disabled = false,
   type,
   inputType,
+  multiline = false,
+  rows = 3,
   invalid = false,
   hint,
   ...inputProps
@@ -61,6 +63,21 @@ const Input = ({
   const resolvedType = isPassword && showPassword
     ? "text"
     : type ?? inputType ?? config.type;
+  const controlClassName = `
+    w-full rounded-lg
+    border border-text-muted
+    bg-surface px-4 py-3 text-sm
+    outline-none transition
+    placeholder:text-text-muted
+    focus:border-accent-hover focus:ring-2 focus:ring-accent/20
+    disabled:cursor-not-allowed disabled:opacity-60
+    ${multiline ? "min-h-24 resize-y" : ""}
+    ${invalid ? "border-danger focus:border-danger focus:ring-danger/20" : ""}
+    ${isSearch ? "pl-10" : ""}
+    ${hasFilterButton ? "pr-12" : ""}
+    ${isPassword ? "pr-12" : ""}
+    ${className}
+  `;
 
   return (
     <div className="flex flex-col w-full gap-2">
@@ -81,33 +98,37 @@ const Input = ({
           />
         )}
 
-        <input
-          id={inputId}
-          name={name}
-          type={resolvedType}
-          placeholder={t(placeholder ?? config.placeholder)}
-          value={value}
-          onChange={onChange}
-          required={required}
-          disabled={disabled}
-          aria-invalid={invalid || undefined}
-          aria-describedby={hint ? `${inputId}-hint` : undefined}
-          {...inputProps}
-          className={`
-            w-full rounded-lg
-            border border-text-muted
-            bg-surface px-4 py-3 text-sm
-            outline-none transition
-            placeholder:text-text-muted
-            focus:border-primary focus:ring-2 focus:ring-primary/20
-            disabled:cursor-not-allowed disabled:opacity-60
-            ${invalid ? "border-danger focus:border-danger focus:ring-danger/20" : ""}
-            ${isSearch ? "pl-10" : ""}
-            ${hasFilterButton ? "pr-12" : ""}
-            ${isPassword ? "pr-12" : ""}
-            ${className}
-          `}
-        />
+        {multiline ? (
+          <textarea
+            id={inputId}
+            name={name}
+            rows={rows}
+            placeholder={t(placeholder ?? config.placeholder)}
+            value={value}
+            onChange={onChange}
+            required={required}
+            disabled={disabled}
+            aria-invalid={invalid || undefined}
+            aria-describedby={hint ? `${inputId}-hint` : undefined}
+            {...inputProps}
+            className={controlClassName}
+          />
+        ) : (
+          <input
+            id={inputId}
+            name={name}
+            type={resolvedType}
+            placeholder={t(placeholder ?? config.placeholder)}
+            value={value}
+            onChange={onChange}
+            required={required}
+            disabled={disabled}
+            aria-invalid={invalid || undefined}
+            aria-describedby={hint ? `${inputId}-hint` : undefined}
+            {...inputProps}
+            className={controlClassName}
+          />
+        )}
 
         {hasFilterButton && (
           <button

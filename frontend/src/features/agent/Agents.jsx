@@ -283,7 +283,7 @@ const Agents = () => {
           <button
             type="button"
             onClick={() => handleEdit(row)}
-            className="text-gray-500 transition-colors hover:text-blue-600"
+            className="text-gray-500 transition-colors hover:text-primary"
             title={t("Modifier")}
             aria-label={`${t("Modifier")} ${row.name}`}
           >
